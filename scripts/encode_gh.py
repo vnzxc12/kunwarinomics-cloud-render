@@ -24,40 +24,64 @@ subprocess.run(
     check=True,
 )
 
-# Dark thriller ambient pad + phone chimes + sub-drops
+# Atmospheric underwater mystery + warm lakeside synth bed + splash & sub-drop SFX
 SR = 48000
 N = int(duration_s * SR)
 t = np.arange(N) / SR
 bed = np.zeros(N, dtype=np.float64)
+
+# Dreamy aquatic chords shifting into deeper mystery for the underwater house reveal
 chords = [
-    (0.0, 5.5, [293.66, 349.23, 440.0]),
-    (5.5, 13.7, [146.83, 220.0, 261.63, 329.63]),
-    (13.7, 20.9, [116.54, 174.61, 220.0, 293.66]),
-    (20.9, duration_s + 1.0, [130.81, 196.0, 246.94, 293.66]),
+    (0.0, 2.6, [196.00, 246.94, 293.66, 392.00]),   # Gmaj7 airy underwater
+    (2.6, 8.4, [164.81, 246.94, 293.66, 369.99]),   # Em9 lakeside tension
+    (8.4, 13.5, [130.81, 196.00, 246.94, 329.63]),  # Cmaj7 poignant flashback
+    (13.5, 18.1, [146.83, 220.00, 261.63, 329.63]), # Dm9 underwater house reveal
+    (18.1, duration_s + 1.0, [110.00, 164.81, 196.00, 246.94]), # Am9 deep mystery
 ]
 for s0, s1, freqs in chords:
     i0, i1 = int(s0 * SR), min(N, int(s1 * SR))
     if i1 <= i0:
         continue
     tt = np.arange(i1 - i0) / SR
-    env = np.minimum(1.0, tt / 0.5) * np.minimum(1.0, np.maximum(0.0, (s1 - s0 - tt) / 0.6))
-    sig = sum(np.sin(2 * np.pi * f * tt) + 0.15 * np.sin(4 * np.pi * f * tt) for f in freqs) / len(freqs)
-    bed[i0:i1] += sig * env * 0.085
+    env = np.minimum(1.0, tt / 0.55) * np.minimum(1.0, np.maximum(0.0, (s1 - s0 - tt) / 0.65))
+    shimmer = 1.0 + 0.08 * np.sin(2 * np.pi * 0.45 * tt)
+    sig = sum(np.sin(2 * np.pi * f * tt) + 0.12 * np.sin(4 * np.pi * f * tt) for f in freqs) / len(freqs)
+    bed[i0:i1] += sig * env * shimmer * 0.085
 
-for hit_t, f_start, f_end, dur_h, amp in [(0.05, 95.0, 40.0, 1.4, 0.22), (21.1, 115.0, 36.0, 1.8, 0.26)]:
+# Deep underwater sub-drops on big story reveals
+for hit_t, f_start, f_end, dur_h, amp in [
+    (0.05, 88.0, 42.0, 1.3, 0.18),
+    (13.55, 96.0, 38.0, 1.5, 0.22),
+    (18.20, 108.0, 34.0, 1.8, 0.25),
+]:
     i0 = int(hit_t * SR)
     ln = min(int(dur_h * SR), N - i0)
     if ln > 0:
         tt = np.arange(ln) / SR
         f_inst = f_start + (f_end - f_start) * (tt / dur_h)
-        bed[i0:i0 + ln] += np.sin(2 * np.pi * np.cumsum(f_inst) / SR) * np.exp(-tt * 2.4) * amp
+        bed[i0:i0 + ln] += np.sin(2 * np.pi * np.cumsum(f_inst) / SR) * np.exp(-tt * 2.2) * amp
 
-for ping_t in [9.8, 18.0, 21.1]:
-    i0 = int(ping_t * SR)
-    ln = min(int(0.45 * SR), N - i0)
+# Soft water plunge splash burst at 5.65s (filtered noise + low bubble sweep)
+rng = np.random.default_rng(42)
+sp_i0 = int(5.60 * SR)
+sp_ln = min(int(0.85 * SR), N - sp_i0)
+if sp_ln > 0:
+    tt = np.arange(sp_ln) / SR
+    noise = rng.standard_normal(sp_ln)
+    # Simple moving-average lowpass for underwater splash feel
+    kernel = np.ones(24) / 24.0
+    smooth = np.convolve(noise, kernel, mode="same")
+    env = np.minimum(1.0, tt / 0.04) * np.exp(-tt * 3.8)
+    bed[sp_i0:sp_i0 + sp_ln] += smooth * env * 0.24
+
+# Gentle bubble plops in underwater shots
+for bt, bf in [(0.8, 520.0), (1.7, 680.0), (6.3, 480.0), (7.1, 610.0), (14.4, 440.0), (19.6, 390.0)]:
+    i0 = int(bt * SR)
+    ln = min(int(0.14 * SR), N - i0)
     if ln > 0:
         tt = np.arange(ln) / SR
-        bed[i0:i0 + ln] += (np.sin(2 * np.pi * 1174.66 * tt) + 0.4 * np.sin(2 * np.pi * 1760.0 * tt)) * np.exp(-tt * 9.0) * 0.14
+        f_inst = bf * (1.0 + 1.4 * tt / 0.14)
+        bed[i0:i0 + ln] += np.sin(2 * np.pi * np.cumsum(f_inst) / SR) * np.exp(-tt * 22.0) * 0.07
 
 bed *= np.minimum(1.0, t / 0.4) * np.minimum(1.0, np.maximum(0.0, (duration_s - t) / 0.7))
 bed_i16 = np.clip(bed * 32767, -32767, 32767).astype(np.int16)
