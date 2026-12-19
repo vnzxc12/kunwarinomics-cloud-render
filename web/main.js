@@ -6095,10 +6095,10 @@ const mkUwStage = (name, ox, texKey, warmCol, warmI, coolCol, coolI) => {
 
   const radius = 8.8;
   const arc = Math.PI * 0.72;
-  const cyl = new THREE.CylinderGeometry(radius, radius, 7.6, 48, 1, true, Math.PI - arc / 2, arc);
+  const cyl = new THREE.CylinderGeometry(radius, radius, 9.6, 48, 1, true, Math.PI - arc / 2, arc);
   const bgMat = new THREE.MeshBasicMaterial({ map: UW.tex[texKey], side: THREE.BackSide, toneMapped: false });
   const bgMesh = new THREE.Mesh(cyl, bgMat);
-  bgMesh.position.set(0, 1.15, 2.6);
+  bgMesh.position.set(0, 0.85, 2.6);
   bgMesh.userData.noOutline = true;
   bgMesh.userData.noAO = true;
   G.add(bgMesh);
@@ -6261,7 +6261,7 @@ const CUW = {
     shoe: '#e8e4da', sole: '#969696', seed: 401
   }),
   maya: person({
-    female: true, outfit: 'skirt', top: '#e8685c', pants: '#28364a',
+    female: true, outfit: 'blouse', top: '#e8685c', topLow: '#28364a',
     hair: 'longstraight', hairCol: '#1b1410', eyes: 'inosente',
     skin: '#d9a582', nose: 'button',
     shoe: '#f4c828', sole: '#c99b10', seed: 402
@@ -6380,48 +6380,48 @@ shU(0.0, 'uwLake', (t, T) => {
 
 // =========================================================================
 // SHOT 1A (2.55s - 5.65s): "Pero ang mas nakakagulat, ngayon mismo, tumatalon ang crush ko sa lawa..."
-// Golden afternoon dock — Maya runs along the dock, drops her 3D yellow umbrella & leaps into the lake!
+// Golden afternoon dock — Maya runs RIGHT-to-LEFT toward the end of the dock, drops her 3D yellow umbrella & leaps into the LAKE!
 // =========================================================================
 shU(2.55, 'uwDock', (t, T) => {
   const u = smU((T - 2.55) / 3.10);
   CUW.maya.root.visible = true;
   UW.umbrella.visible = true;
 
-  const runEnd = 4.35;
+  const runEnd = 4.25;
   if (T < runEnd) {
     const ru = smU((T - 2.55) / (runEnd - 2.55));
-    const mx = lerpU(-1.45, 0.55, ru);
-    const mz = lerpU(0.25, -0.35, ru);
+    const mx = lerpU(1.45, -0.32, ru);
+    const mz = lerpU(0.15, -0.25, ru);
     A6(CUW.maya, {
       x: UW_DOCK + mx, y: 0, z: mz,
-      ry: 1.22, pose: 'run', pp: { phase: (T - 2.55) * 3.1 },
-      expr: 'worried', gaze: [0.15, -0.1], toff: 2
+      ry: -1.32, pose: 'run', pp: { phase: (T - 2.55) * 3.2 },
+      expr: 'worried', gaze: [-0.15, -0.1], toff: 2
     });
-    // Maya clutches the yellow umbrella as she runs
-    UW.umbrella.position.set(UW_DOCK + mx + 0.18, 1.48 + Math.sin(T * 10) * 0.03, mz + 0.14);
-    UW.umbrella.rotation.set(0.18, 0.4, -0.22);
+    // Maya clutches the yellow umbrella as she sprints toward the water
+    UW.umbrella.position.set(UW_DOCK + mx - 0.16, 1.52 + Math.sin(T * 10) * 0.03, mz + 0.14);
+    UW.umbrella.rotation.set(0.18, -0.4, 0.22);
   } else {
-    // Maya leaps off the dock!
-    const ju = smU((T - runEnd) / 1.25);
-    const mx = lerpU(0.55, 1.75, ju);
-    const my = 4 * 0.92 * ju * (1 - ju) - (ju > 0.72 ? (ju - 0.72) * 2.4 : 0);
-    const mz = lerpU(-0.35, -0.75, ju);
+    // Maya leaps OFF the left end of the dock straight into the open lake water!
+    const ju = smU((T - runEnd) / 1.35);
+    const mx = lerpU(-0.32, -1.95, ju);
+    const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.65 ? (ju - 0.65) * 2.8 : 0);
+    const mz = lerpU(-0.25, -0.85, ju);
     A6(CUW.maya, {
-      x: UW_DOCK + mx, y: Math.max(-0.6, my), z: mz,
-      ry: 1.25, pose: 'jump', expr: 'shock', gaze: [0, -0.2], toff: 2
+      x: UW_DOCK + mx, y: Math.max(-0.9, my), z: mz,
+      ry: -1.35, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2
     });
-    // Yellow umbrella dropped onto the dock behind her!
-    UW.umbrella.position.set(UW_DOCK + 0.32, 0.24, -0.18);
-    UW.umbrella.rotation.set(1.38, 0.5, 0.65);
+    // Yellow umbrella dropped onto the wooden dock behind her!
+    UW.umbrella.position.set(UW_DOCK - 0.12, 0.24, -0.10);
+    UW.umbrella.rotation.set(1.38, -0.5, -0.65);
   }
 
-  povU(mixU(UD(-0.35, 1.52, 3.05), UD(0.35, 1.46, 2.55), u), UD(lerpU(-0.4, 0.85, u), 1.05, -0.25), 45);
+  povU(mixU(UD(0.45, 1.52, 3.15), UD(-0.35, 1.48, 2.75), u), UD(lerpU(0.35, -0.85, u), 1.05, -0.25), 46);
   wobU(0.003, 0.8);
 }, { trans: 'dip' });
 
 // =========================================================================
 // SHOT 1B (5.65s - 8.40s): "...para iligtas ako."
-// Underwater plunge! Maya descends from above with yellow boots kicking, Nico looks up in shock!
+// Underwater plunge! Maya plunges downward in full view (head to yellow boots!) using 'fall' pose, Nico looks up in shock!
 // =========================================================================
 shU(5.65, 'uwLake', (t, T) => {
   const u = smU((T - 5.65) / 2.75);
@@ -6430,18 +6430,18 @@ shU(5.65, 'uwLake', (t, T) => {
 
   // Nico on lakebed looking up in shock
   A6(CUW.nico, {
-    x: UW_LAKE - 0.62, y: 0.04, z: -0.15,
-    ry: 0.65, pose: 'stand', expr: 'shock', gaze: [0.35, 0.45], toff: 1
+    x: UW_LAKE - 0.68, y: 0.04, z: -0.15,
+    ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1
   });
-  // Maya sinking/plunging downward from the surface above
-  const my = lerpU(2.05, 0.62, u);
+  // Maya plunging downward from above — kept fully inside frame with dynamic 'fall' pose!
+  const my = lerpU(1.18, 0.26, u);
   A6(CUW.maya, {
-    x: UW_LAKE + 0.52, y: my, z: -0.25,
-    ry: -0.55, pose: 'jump', expr: 'scared', gaze: [-0.3, -0.3], toff: 3
+    x: UW_LAKE + 0.56, y: my, z: -0.25,
+    ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3
   });
-  UW.bubbles.update(UW_LAKE, T, 0.52, my + 0.15);
+  UW.bubbles.update(UW_LAKE, T, 0.56, my + 0.25);
 
-  povU(mixU(UL(0.05, 1.25, 2.75), UL(0.0, 1.32, 2.35), u), UL(0.0, lerpU(1.45, 1.15, u), -0.2), 46);
+  povU(mixU(UL(0.0, 1.38, 3.05), UL(0.0, 1.30, 2.65), u), UL(0.0, lerpU(1.32, 1.12, u), -0.2), 48);
   wobU(0.005, 1.1);
   waterTintOV(T, false);
   // Brief white splash flash at entry
