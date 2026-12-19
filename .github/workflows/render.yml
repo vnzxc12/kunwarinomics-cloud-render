@@ -1,0 +1,105 @@
+name: Kunwarinomics Cloud 3D Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_name:
+        description: 'Output MP4 base name'
+        required: true
+        default: 'sample_future_hybrid_v2'
+      total_frames:
+        description: 'Total frames at 24 fps'
+        required: true
+        default: '600'
+      duration:
+        description: 'Audio/video duration in seconds'
+        required: true
+        default: '25.0'
+      lite:
+        description: 'Strip point lights (0=keep lights, 1=strip)'
+        required: true
+        default: '0'
+
+jobs:
+  render-chunks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-1.49.1-${{ runner.os }}
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm init -y
+          npm install playwright@1.49.1
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium --with-deps
+          else
+            npx playwright install-deps chromium
+          fi
+
+      - name: Render frame chunk ${{ matrix.chunk }}
+        env:
+          LITE: ${{ inputs.lite || '0' }}
+          LOOK: '1'
+          OUTFPS: '24'
+        run: |
+          TOTAL=${{ inputs.total_frames || '600' }}
+          CHUNKS=6
+          STEP=$(( (TOTAL + CHUNKS - 1) / CHUNKS ))
+          START=$(( ${{ matrix.chunk }} * STEP ))
+          END=$(( START + STEP - 1 ))
+          if [ $END -ge $TOTAL ]; then END=$(( TOTAL - 1 )); fi
+          echo "Rendering frames $START-$END of $TOTAL"
+          node scripts/render_gh.mjs web frames_chunk "${START}-${END}" 0.94
+
+      - name: Upload frame chunk
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-chunk-${{ matrix.chunk }}
+          path: frames_chunk/*.jpg
+          retention-days: 1
+
+  encode:
+    needs: render-chunks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all frame chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-chunk-*
+          path: frames_all
+          merge-multiple: true
+
+      - name: Install Python deps & FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q numpy
+
+      - name: Mix audio and encode 1080p MP4
+        run: |
+          mkdir -p out
+          python3 scripts/encode_gh.py frames_all vo.mp3 "${{ inputs.duration || '25.0' }}" "out/${{ inputs.job_name || 'sample_future_hybrid_v2' }}.mp4"
+
+      - name: Upload finished MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.job_name || 'sample_future_hybrid_v2' }}
+          path: out/*.mp4
+          retention-days: 7
