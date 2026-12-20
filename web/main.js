@@ -2544,9 +2544,13 @@ function light(name) { if (name === curLight) return; curLight = name; for (cons
     case 'cafe': { const S = interior('resto', 52, 25, 0, 2.2, 1.0, '#ffe8d0', 0.95, 'day'); S.L1.intensity = 10; S.L2.intensity = 8; S.pend.forEach((l) => l.intensity = 1.5); break; }
     case 'resto': { const S = interior('resto', 45, 25, 1, 0.9, 0.45, '#ffb880', 1.0, 'eve'); S.L1.intensity = 7; S.L2.intensity = 6; S.pend.forEach((l) => l.intensity = 4.5); sun.color.set('#ffc890'); break; }
     case 'class': { const S = interior('class', 40, -55, 1, 2.6, 0.95, '#ffe8c8', 0.95, 'day'); S.L1.intensity = 8; break; }
-    case 'uwLake': { const S = interior('uwLake', 40, 120, 0, 1.25, 0.80, '#88e8ff', 0.96, 'day'); sun.color.set('#b8f4ff'); S.warmL.intensity = 3.8; S.coolL.intensity = 3.6; break; }
-    case 'uwDock': { const S = interior('uwDock', 42, -35, 1, 2.2, 0.85, '#ffe0a8', 0.96, 'day'); sun.color.set('#ffd492'); S.warmL.intensity = 4.8; S.coolL.intensity = 2.0; break; }
+    case 'uwLake':  { const S = interior('uwLake',  40, 120, 0, 1.25, 0.80, '#88e8ff', 0.96, 'day');   sun.color.set('#b8f4ff'); S.warmL.intensity = 3.8; S.coolL.intensity = 3.6; break; }
+    case 'uwDock':  { const S = interior('uwDock',  42, -35, 1, 2.20, 0.85, '#ffe0a8', 0.96, 'day');   sun.color.set('#ffd492'); S.warmL.intensity = 4.8; S.coolL.intensity = 2.0; break; }
     case 'uwHouse': { const S = interior('uwHouse', 36, 115, 0, 1.05, 0.62, '#62b4dc', 0.96, 'night'); sun.color.set('#80c8e8'); S.warmL.intensity = 5.2; S.coolL.intensity = 3.0; break; }
+    case 'uwHome':  { const S = interior('uwHome',  40, 125, 0, 1.45, 0.82, '#ffe4be', 0.96, 'day');   sun.color.set('#ffe2b4'); S.warmL.intensity = 5.0; S.coolL.intensity = 2.0; break; }
+    case 'uwBath':  { const S = interior('uwBath',  40, -25, 0, 1.65, 0.88, '#e8f6ff', 0.96, 'day');   sun.color.set('#fff2dc'); S.warmL.intensity = 4.4; S.coolL.intensity = 2.8; break; }
+    case 'uwPlaza': { const S = interior('uwPlaza', 44, -40, 1, 2.35, 0.90, '#ffe8be', 0.96, 'day');   sun.color.set('#ffe0a8'); S.warmL.intensity = 5.0; S.coolL.intensity = 2.4; break; }
+    case 'uwPipe':  { const S = interior('uwPipe',  36, 115, 0, 0.95, 0.56, '#48a4c8', 0.96, 'night'); sun.color.set('#62b8d8'); S.warmL.intensity = 3.2; S.coolL.intensity = 3.4; break; }
   }
 }
 
@@ -4952,9 +4956,9 @@ const mat = (c, o = {}) => std({ color: c, roughness: 0.75, ...o });
 const add = (par, geo, m, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; me.userData.char = true; par.add(me); return me; };
 // ---------------- hands: palm, four two-segment fingers, thumb; curl drives every pose ----------------
 function hands(c) { c.hands8 = []; [[c.handL, 1], [c.hand, -1]].forEach(([h, s]) => { if (!h) return; const el = h.parent, sk = std({ color: (c.look4 && c.look4.skin) || '#e2b088', roughness: 0.55 }); h.visible = false;
-  const G = new THREE.Group(); G.position.set(0, -FOREA - 0.012, 0); el.add(G);
-  const palm = add(G, new RoundedBoxGeometry(0.05, 0.08, 0.082, 3, 0.022), sk, -s * 0.004, -0.035, 0.002);
-  add(G, new THREE.SphereGeometry(0.026, 14, 10), sk, 0, 0.0, 0).scale.set(1, 0.8, 1.2);  // wrist
+  const G = new THREE.Group(); G.position.set(0, -FOREA + 0.004, 0); el.add(G);
+  const palm = add(G, new RoundedBoxGeometry(0.05, 0.08, 0.082, 3, 0.022), sk, -s * 0.004, -0.032, 0.002);
+  const wr = add(G, new THREE.SphereGeometry(0.032, 14, 10), sk, 0, 0.006, 0); wr.scale.set(1.05, 0.95, 1.15); wr.userData.noOutline = true;  // seamless wrist
   const F = [];
   [0.029, 0.01, -0.009, -0.027].forEach((z, i) => { const len = [0.034, 0.038, 0.036, 0.03][i], r = [0.0135, 0.014, 0.0135, 0.012][i];
     const k1 = new THREE.Group(); k1.position.set(-s * 0.002, -0.07, z); G.add(k1); const g1 = new THREE.CapsuleGeometry(r, len, 4, 10); g1.translate(0, -len / 2, 0); add(k1, g1, sk);
@@ -5290,7 +5294,7 @@ CLOTH8.noodle = (c, s, { col, len0 = 0, len1 = 9, rad, seg = 36, rs = 16, anchor
   (c.noodles8 = c.noodles8 || []).push(upd); return m; };
 // arms for a top: skin hose + sleeve hose over it
 CLOTH8.arms = (c, { sleeve = 'long', col, cuff, skin, fit }) => { const OV = fit === 'oversized'; const sk = skin || (c.hand ? '#' + c.hand.material.color.getHexString() : '#e2b088'); const cc = cuff || '#' + new THREE.Color(col).multiplyScalar(0.72).getHexString();
-  for (const s of [-1, 1]) { if (sleeve !== 'long') CLOTH8.noodle(c, s, { col: sk, len0: -0.03, rough: 0.55, anchor: [0.1, 0.46, 0], rad: (d) => 0.046 - 0.006 * Math.max(0, Math.min(1, (d - 0.15) / 0.35)) + 0.004 * Math.exp(-((d - 0.08) ** 2) / 0.004) });
+  for (const s of [-1, 1]) { if (sleeve !== 'long') CLOTH8.noodle(c, s, { col: sk, len0: -0.03, rough: 0.85, anchor: [0.1, 0.46, 0], rad: (d) => 0.044 - 0.008 * Math.max(0, Math.min(1, (d - 0.14) / 0.34)) - 0.009 * Math.max(0, Math.min(1, (d - 0.42) / 0.09)) + 0.003 * Math.exp(-((d - 0.08) ** 2) / 0.004) });
     if (sleeve === 'none') continue; const L = sleeve === 'short' ? 0.17 : 0.52; const R = (d) => { const base = sleeve === 'short' ? 0.07 : OV ? 0.09 - 0.008 * Math.max(0, Math.min(1, d / 0.5)) + 0.006 * Math.exp(-((d - 0.27) ** 2) / 0.004) - 0.03 * Math.max(0, Math.min(1, (d - 0.47) / 0.05)) : 0.066 - 0.012 * Math.max(0, Math.min(1, d / 0.5)); const cap = 0.012 * Math.exp(-((d + 0.01) ** 2) / 0.003); const snug = sleeve === 'short' ? Math.max(0, Math.min(1, (d - (L - 0.025)) / 0.025)) : 0; return (base + cap) * (1 - snug) + 0.055 * snug; };
     CLOTH8.noodle(c, s, { col, len0: -0.075, len1: L, rad: R, anchor: [0.1, 0.46, 0] });
     if (sleeve === 'short') CLOTH8.noodle(c, s, { col: cc, len0: L - 0.03, len1: L, rad: () => 0.058, anchor: [0.1, 0.46, 0] }); } };
@@ -6052,42 +6056,45 @@ for (const k in C9) if (!C9[k].root.parent) scene.add(C9[k].root);
 for (const k in C9) C9[k].root.visible = false;
 P9.bruises = P9.addBruises(C9.lornaR); P9.lany = [P9.lanyard(C9.cc1), P9.lanyard(C9.cc2, '#c8302a'), P9.lanyard(C9.cc3)];
 
-// ================= UNDERWATER EPISODE: OPTION 3 HYBRID 3D STAGES + 3D PROPS =================
-const UW_LAKE = 7200;
-const UW_DOCK = 7400;
+// ================= FULL EPISODE: 7 HYBRID 3D STAGES + INTERACTIVE 3D PROPS =================
+const UW_LAKE  = 7200;
+const UW_DOCK  = 7400;
 const UW_HOUSE = 7600;
+const UW_HOME  = 7800;
+const UW_BATH  = 8000;
+const UW_PLAZA = 8200;
+const UW_PIPE  = 8400;
 const UW = {};
 window.BG_READY = false;
 
-// Preload all 3 stylized 3D backdrops before rendering starts
+// Preload all 7 stylized 3D backdrops before rendering begins
 UW.tex = {};
 {
-  let pending = 3;
-  const loadBg = (key, url) => {
+  const bgList = [
+    ['lake',  'bg_underwater_lake.jpg'],
+    ['dock',  'bg_lakeside_dock.jpg'],
+    ['house', 'bg_underwater_house.jpg'],
+    ['home',  'bg_filipino_home.jpg'],
+    ['bath',  'bg_bathroom_tub.jpg'],
+    ['plaza', 'bg_town_plaza.jpg'],
+    ['pipe',  'bg_dark_pipe.jpg'],
+  ];
+  let pending = bgList.length;
+  for (const [key, url] of bgList) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     const t = new THREE.Texture(img);
     t.colorSpace = THREE.SRGBColorSpace;
     t.minFilter = THREE.LinearFilter;
     t.magFilter = THREE.LinearFilter;
-    img.onload = () => {
-      t.needsUpdate = true;
-      pending--;
-      if (pending <= 0) window.BG_READY = true;
-    };
-    img.onerror = () => {
-      pending--;
-      if (pending <= 0) window.BG_READY = true;
-    };
+    img.onload = () => { t.needsUpdate = true; if (--pending <= 0) window.BG_READY = true; };
+    img.onerror = () => { if (--pending <= 0) window.BG_READY = true; };
     img.src = url;
     UW.tex[key] = t;
-  };
-  loadBg('lake', 'bg_underwater_lake.jpg');
-  loadBg('dock', 'bg_lakeside_dock.jpg');
-  loadBg('house', 'bg_underwater_house.jpg');
+  }
 }
 
-// Curved panoramic hybrid stage builder with real 3D shadow-catcher floor
+// Curved panoramic hybrid stage builder (tall 9.6m cylinder -> zero bottom edge seam)
 const mkUwStage = (name, ox, texKey, warmCol, warmI, coolCol, coolI) => {
   const G = new THREE.Group();
   G.position.set(ox, 0, 0);
@@ -6119,11 +6126,15 @@ const mkUwStage = (name, ox, texKey, warmCol, warmI, coolCol, coolI) => {
   return SETS[name];
 };
 
-mkUwStage('uwLake', UW_LAKE, 'lake', '#9eeeff', 3.4, '#36a8d6', 3.6);
-mkUwStage('uwDock', UW_DOCK, 'dock', '#ffd08a', 4.6, '#7ec4e8', 2.2);
+mkUwStage('uwLake',  UW_LAKE,  'lake',  '#9eeeff', 3.4, '#36a8d6', 3.6);
+mkUwStage('uwDock',  UW_DOCK,  'dock',  '#ffd08a', 4.6, '#7ec4e8', 2.2);
 mkUwStage('uwHouse', UW_HOUSE, 'house', '#ffb454', 4.8, '#2c7aa8', 3.0);
+mkUwStage('uwHome',  UW_HOME,  'home',  '#ffd296', 4.8, '#88a8d8', 2.0);
+mkUwStage('uwBath',  UW_BATH,  'bath',  '#fff0d8', 4.4, '#92d8f0', 2.8);
+mkUwStage('uwPlaza', UW_PLAZA, 'plaza', '#ffe0a6', 5.0, '#78c4f0', 2.4);
+mkUwStage('uwPipe',  UW_PIPE,  'pipe',  '#58d8e8', 3.0, '#184e6e', 3.4);
 
-// Matte material helper: prevents plastic specular glare on characters
+// Matte material helper: prevents plastic specular glare on all characters
 UW.makeMatte = (c) => {
   c.root.traverse((m) => {
     if (!m.isMesh || !m.material) return;
@@ -6137,40 +6148,58 @@ UW.makeMatte = (c) => {
   });
 };
 
-// --- 1) Real 3D Yellow Umbrella Prop (visible in dock & flashback shots) ---
+// --- 1) Real 3D Yellow Umbrella Prop (can attach DIRECTLY to Maya's right hand or lie on dock!) ---
 UW.umbrella = (() => {
   const G = new THREE.Group();
   scene.add(G);
   const canopyM = std({ color: '#f4c828', roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide });
-  const shaftM = std({ color: '#4a3525', roughness: 0.85, metalness: 0.0 });
-  const tipM = std({ color: '#b5b8c0', roughness: 0.5, metalness: 0.3 });
+  const shaftM  = std({ color: '#4a3525', roughness: 0.85, metalness: 0.0 });
+  const tipM    = std({ color: '#b5b8c0', roughness: 0.5, metalness: 0.3 });
 
-  // Open dome canopy
+  // Origin (0,0,0) is the wooden grip handle so attaching to hand puts the grip RIGHT inside her palm!
+  put(new THREE.CylinderGeometry(0.013, 0.013, 0.96, 8), shaftM, 0, 0.48, 0, G);
+  put(new THREE.CylinderGeometry(0.005, 0.013, 0.12, 8), tipM, 0, 0.99, 0, G);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.015, 8, 12, Math.PI), shaftM);
+  hook.position.set(0.052, -0.02, 0);
+  hook.rotation.z = Math.PI;
+  G.add(hook);
+
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), canopyM);
-  dome.position.set(0, 0.42, 0);
-  dome.scale.set(1.0, 0.52, 1.0);
+  dome.position.set(0, 0.68, 0);
+  dome.scale.set(1.0, 0.50, 1.0);
   dome.castShadow = true;
   G.add(dome);
 
-  // Scalloped trim ring
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.014, 6, 18), std({ color: '#d8a414', roughness: 0.8 }));
   rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 0.45, 0);
+  rim.position.set(0, 0.71, 0);
   G.add(rim);
-
-  // Shaft + tip + wooden J-handle
-  put(new THREE.CylinderGeometry(0.012, 0.012, 0.92, 8), shaftM, 0, 0.28, 0, G);
-  put(new THREE.CylinderGeometry(0.005, 0.012, 0.12, 8), tipM, 0, 0.76, 0, G);
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.015, 8, 12, Math.PI), shaftM);
-  hook.position.set(0.055, -0.18, 0);
-  hook.rotation.z = Math.PI;
-  G.add(hook);
 
   G.visible = false;
   return G;
 })();
 
-// --- 2) Real 3D Salvaged Underwater Armchair + Teacup (for Lolo Arturo in uwHouse) ---
+// Helper: attach umbrella cleanly into Maya's right hand (so it NEVER floats near her face!)
+UW.attachUmbrella = (charObj) => {
+  const handG = (charObj.hands8 && charObj.hands8[1]) ? charObj.hands8[1].G : charObj.hand;
+  if (UW.umbrella.parent !== handG) handG.add(UW.umbrella);
+  UW.umbrella.visible = true;
+  // In 'hold' / 'walkHold', right forearm points forward (+z) and hand -y points forward; rotate shaft straight up!
+  UW.umbrella.position.set(0.02, -0.04, 0.04);
+  UW.umbrella.rotation.set(-1.35, 0.0, 0.12);
+  UW.umbrella.scale.set(0.95, 0.95, 0.95);
+};
+
+// Helper: drop umbrella onto world coordinates (e.g. wooden dock planks)
+UW.dropUmbrella = (x, y, z, rx = 1.38, ry = -0.5, rz = -0.65) => {
+  if (UW.umbrella.parent !== scene) scene.add(UW.umbrella);
+  UW.umbrella.visible = true;
+  UW.umbrella.position.set(x, y, z);
+  UW.umbrella.rotation.set(rx, ry, rz);
+  UW.umbrella.scale.set(1, 1, 1);
+};
+
+// --- 2) Real 3D Salvaged Underwater Armchair + Teacup (in uwHouse) ---
 {
   const woodM = std({ map: tex(plankWallC, 1.2, 1.2), color: '#6e523a', roughness: 0.88, metalness: 0.0 });
   const cushM = std({ color: '#3b4a42', roughness: 0.94, metalness: 0.0 });
@@ -6180,21 +6209,16 @@ UW.umbrella = (() => {
   SETS.uwHouse.g.add(ch);
   UW.armchair = ch;
 
-  // Seat cushion & wooden base
   put(new RoundedBoxGeometry(0.68, 0.16, 0.62, 2, 0.03), cushM, 0, 0.40, 0, ch);
   put(new RoundedBoxGeometry(0.72, 0.08, 0.66, 2, 0.015), woodM, 0, 0.28, 0, ch);
-  // High cushioned backrest
   put(new RoundedBoxGeometry(0.66, 0.68, 0.14, 2, 0.03), cushM, 0, 0.80, -0.26, ch);
-  // Wooden armrests
   put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), woodM, -0.36, 0.52, -0.02, ch);
   put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), woodM, 0.36, 0.52, -0.02, ch);
-  // Four sturdy legs
   for (const [lx, lz] of [[-0.30, -0.26], [0.30, -0.26], [-0.30, 0.26], [0.30, 0.26]]) {
     put(new THREE.CylinderGeometry(0.032, 0.024, 0.28, 8), woodM, lx, 0.14, lz, ch);
   }
   ch.visible = false;
 
-  // Small crate side-table next to armchair with warm ceramic teacup
   const cr = new THREE.Group();
   cr.position.set(-0.22, 0, 0.15);
   cr.rotation.y = 0.22;
@@ -6202,12 +6226,73 @@ UW.umbrella = (() => {
   UW.crateTable = cr;
   put(new RoundedBoxGeometry(0.42, 0.48, 0.42, 2, 0.02), woodM, 0, 0.24, 0, cr);
   put(new THREE.CylinderGeometry(0.048, 0.038, 0.09, 14), std({ color: '#ece2cf', roughness: 0.55 }), 0.04, 0.525, 0.02, cr);
-  // Warm amber glow inside teacup
   put(new THREE.CircleGeometry(0.038, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d48628' }), 0.04, 0.568, 0.02, cr, false);
   cr.visible = false;
 }
 
-// --- 3) Animated 3D Rising Bubbles Pool (shared across underwater shots) ---
+// --- 3) Real 3D Wooden Dining Table + Sinigang Bowl (in uwHome) ---
+{
+  const woodM = std({ map: tex(plankWallC, 1.2, 1.2), color: '#7a5233', roughness: 0.86, metalness: 0.0 });
+  const tb = new THREE.Group();
+  tb.position.set(0.0, 0, 0.25);
+  SETS.uwHome.g.add(tb);
+  UW.homeTable = tb;
+  put(new RoundedBoxGeometry(1.85, 0.07, 0.92, 2, 0.015), woodM, 0, 0.72, 0, tb);
+  for (const [lx, lz] of [[-0.82, -0.38], [0.82, -0.38], [-0.82, 0.38], [0.82, 0.38]]) {
+    put(box(0.06, 0.72, 0.06), woodM, lx, 0.36, lz, tb);
+  }
+  // Sinigang / Champorado serving bowl
+  put(new THREE.CylinderGeometry(0.15, 0.09, 0.11, 16), std({ color: '#e8e2d6', roughness: 0.55 }), 0, 0.80, 0, tb);
+  put(new THREE.CircleGeometry(0.135, 14).rotateX(-Math.PI / 2), std({ color: '#d98c3a', roughness: 0.4 }), 0, 0.85, 0, tb, false);
+  tb.visible = false;
+}
+
+// --- 4) Real 3D Golden Wedding Ring + Giant Catfish (Inday) + Blue Bathtub ---
+UW.ring = (() => {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(0.065, 0.016, 10, 24),
+    std({ color: '#ffd448', roughness: 0.28, metalness: 0.75 })
+  );
+  scene.add(m);
+  m.visible = false;
+  return m;
+})();
+
+UW.catfish = (() => {
+  const G = new THREE.Group();
+  scene.add(G);
+  const bodyM = std({ color: '#3b4a4e', roughness: 0.82 });
+  const bellyM = std({ color: '#7a8a88', roughness: 0.86 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), bodyM);
+  body.scale.set(2.1, 0.75, 0.85);
+  G.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 8), bodyM);
+  tail.rotation.z = -Math.PI / 2;
+  tail.position.set(-0.76, 0, 0);
+  G.add(tail);
+  // Whiskers
+  for (const sz of [-0.14, 0.14]) {
+    put(new THREE.CylinderGeometry(0.009, 0.004, 0.42, 6), bellyM, 0.62, -0.04, sz, G).rotation.z = 1.25;
+  }
+  // Glowing eyes
+  for (const sz of [-0.14, 0.14]) {
+    put(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: '#f6d860' }), 0.48, 0.09, sz, G);
+  }
+  G.visible = false;
+  return G;
+})();
+
+UW.tub = (() => {
+  const G = new THREE.Group();
+  scene.add(G);
+  const tubM = std({ color: '#6ba8c9', roughness: 0.65 });
+  put(new RoundedBoxGeometry(1.18, 0.48, 0.68, 3, 0.08), tubM, 0, 0.24, 0, G);
+  put(new RoundedBoxGeometry(1.06, 0.05, 0.56, 2, 0.02), std({ color: '#a8e2f8', roughness: 0.4 }), 0, 0.46, 0, G);
+  G.visible = false;
+  return G;
+})();
+
+// --- 5) Animated 3D Rising Bubbles Pool ---
 UW.bubbles = (() => {
   const G = new THREE.Group();
   scene.add(G);
@@ -6238,7 +6323,6 @@ UW.bubbles = (() => {
         const y = ((T * b.sp + b.ph) % 2.75) + 0.08;
         let x = b.bx + Math.sin(T * 2.2 + b.ph) * 0.08;
         let z = b.bz + Math.cos(T * 1.7 + b.ph) * 0.06;
-        // Concentrate first 8 bubbles near a character/splash if requested
         if (boostX !== null && i < 8) {
           x = boostX + Math.sin(T * 3.1 + b.ph) * 0.24;
           z = 0.05 + Math.cos(T * 2.4 + b.ph) * 0.18;
@@ -6252,7 +6336,7 @@ UW.bubbles = (() => {
   };
 })();
 
-// ================= UNDERWATER EPISODE CAST (Matte lighting fix applied) =================
+// ================= FULL UNDERWATER EPISODE CAST (9 characters, matte + seamless wrist) =================
 const CUW = {
   nico: person({
     outfit: 'tee', top: '#2c6f94', pants: '#232833',
@@ -6272,6 +6356,42 @@ const CUW = {
     skin: '#b88563', nose: 'wide',
     shoe: '#3d332a', sole: '#26201a', seed: 403
   }),
+  mama: person({
+    female: true, outfit: 'duster', top: '#b8687a',
+    hair: 'bun', hairCol: '#241a14', eyes: 'inosente',
+    skin: '#d8a27d', nose: 'button',
+    shoe: '#8a684a', seed: 404
+  }),
+  papa: person({
+    outfit: 'polo', top: '#3a6a8a', pants: '#3a342c',
+    hair: 'sidepart', hairCol: '#1e1814', mustache: true, eyes: 'round',
+    skin: '#c48d68', nose: 'bulb',
+    shoe: '#4c3624', seed: 405
+  }),
+  tommy: person({
+    outfit: 'tee', top: '#d64538', pants: '#344460', pantsStyle: 'shorts',
+    hair: 'kulot', hairCol: '#1a1410', eyes: 'inosente',
+    skin: '#cf9670', nose: 'button', sc: 0.70, hs: 1.15,
+    shoe: '#f0eee8', seed: 406
+  }),
+  danny: person({
+    outfit: 'tee', top: '#3d8a5a', pants: '#2c3038', pantsStyle: 'shorts',
+    hair: 'short', hairCol: '#181412', eyes: 'round',
+    skin: '#d49d76', nose: 'button', sc: 0.84, hs: 1.06,
+    shoe: '#e0dcd2', seed: 407
+  }),
+  aleng: person({
+    female: true, outfit: 'blouse', top: '#4a5a78', topLow: '#242a38',
+    hair: 'bun', hairCol: '#2e241e', eyes: 'masungit',
+    skin: '#d09b75', nose: 'pointy',
+    shoe: '#2a2a30', seed: 408
+  }),
+  mangpiko: person({
+    outfit: 'sando', top: '#e8e4da', pants: '#3c4a3c', pantsStyle: 'shorts',
+    hair: 'lolo', hairCol: '#8e8c88', eyes: 'round',
+    skin: '#bd8862', nose: 'bulb',
+    shoe: '#6a523e', seed: 409
+  }),
 };
 
 for (const k in CUW) {
@@ -6282,17 +6402,26 @@ for (const k in CUW) {
 
 const hideUW = () => {
   for (const k in CUW) CUW[k].root.visible = false;
+  if (UW.umbrella.parent !== scene) scene.add(UW.umbrella);
   UW.umbrella.visible = false;
   UW.armchair.visible = false;
   UW.crateTable.visible = false;
+  UW.homeTable.visible = false;
+  UW.ring.visible = false;
+  UW.catfish.visible = false;
+  UW.tub.visible = false;
   UW.bubbles.hide();
 };
 
-const UL = (x, y, z) => [UW_LAKE + x, y, z];
-const UD = (x, y, z) => [UW_DOCK + x, y, z];
-const UH = (x, y, z) => [UW_HOUSE + x, y, z];
+const UL  = (x, y, z) => [UW_LAKE  + x, y, z];
+const UD  = (x, y, z) => [UW_DOCK  + x, y, z];
+const UH  = (x, y, z) => [UW_HOUSE + x, y, z];
+const UHM = (x, y, z) => [UW_HOME  + x, y, z];
+const UB  = (x, y, z) => [UW_BATH  + x, y, z];
+const UP  = (x, y, z) => [UW_PLAZA + x, y, z];
+const UPI = (x, y, z) => [UW_PIPE  + x, y, z];
 
-// ================= UNDERWATER EPISODE TEST 23s HOOK (Option 3 Hybrid 3D + Real 3D Props) =================
+// ================= FULL 10:47 UNDERWATER EPISODE (33 CINEMATIC SHOTS, ZERO GHOSTING CUTS) =================
 SH.length = 0;
 
 const lerpU = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
@@ -6307,7 +6436,6 @@ const fadeU = (a, col = '#000') => {
   if (a > 0.003) OV.push(() => { O.globalAlpha = Math.min(1, a); O.fillStyle = col; O.fillRect(0, 0, 1920, 1080); O.globalAlpha = 1; });
 };
 
-// Subtle underwater teal/aqua atmospheric vignette & caustic shimmer overlay
 const waterTintOV = (T, deep = false) => {
   OV.push(() => {
     O.save();
@@ -6316,24 +6444,20 @@ const waterTintOV = (T, deep = false) => {
     grd.addColorStop(1, deep ? 'rgba(4, 18, 30, 0.42)' : 'rgba(8, 52, 76, 0.28)');
     O.fillStyle = grd;
     O.fillRect(0, 0, 1920, 1080);
-    // Gentle drifting sunlit caustic bands near top
     O.globalAlpha = deep ? 0.05 : 0.09;
     O.fillStyle = '#9cf2ff';
     for (let i = 0; i < 4; i++) {
       const rx = 280 + i * 420 + Math.sin(T * 1.1 + i * 1.8) * 55;
       O.beginPath();
-      O.moveTo(rx - 90, 0);
-      O.lineTo(rx + 60, 0);
-      O.lineTo(rx + 210, 720);
-      O.lineTo(rx - 20, 720);
-      O.closePath();
-      O.fill();
+      O.moveTo(rx - 90, 0); O.lineTo(rx + 60, 0);
+      O.lineTo(rx + 210, 720); O.lineTo(rx - 20, 720);
+      O.closePath(); O.fill();
     }
     O.restore();
   });
 };
 
-// Dynamic auto-sized HUD badge (measures text width so it NEVER overflows!)
+// Auto-measured HUD badge (zero text overflow)
 const uwBadgeOV = (txt, sub, k, accent = '#38d2e8') => {
   if (k <= 0.01) return;
   OV.push(() => {
@@ -6357,169 +6481,440 @@ const uwBadgeOV = (txt, sub, k, accent = '#38d2e8') => {
 };
 
 const resetU = () => { hideUW(); hide9(); };
-const shU = (start, cs, fn, o = {}) => shot(start, cs, (t, T) => { resetU(); fn(t, T); }, o);
+// Clean crisp cuts ONLY (no ghosting 'dip' crossfade!)
+const shU = (start, cs, fn) => shot(start, cs, (t, T) => { resetU(); fn(t, T); });
 
-// =========================================================================
-// SHOT 0 (0.00s - 2.55s): "Kaya kong huminga sa ilalim ng tubig."
-// Underwater sunlit lakebed — Nico stands/floats calmly surrounded by rising 3D bubbles
-// =========================================================================
+// ==================== ACT 0: COLD OPEN HOOK (00:00 - 00:23.2) ====================
 shU(0.0, 'uwLake', (t, T) => {
   const u = smU(T / 2.55);
   CUW.nico.root.visible = true;
   const bob = 0.04 * Math.sin(T * 2.4);
-  A6(CUW.nico, {
-    x: UW_LAKE + 0.0, y: 0.05 + bob, z: -0.15,
-    ry: 0.08, pose: 'stand', expr: 'smile', gaze: [0, 0.05], toff: 1
-  });
+  A6(CUW.nico, { x: UW_LAKE, y: 0.05 + bob, z: -0.15, ry: 0.08, pose: 'stand', expr: 'smile', gaze: [0, 0.05], toff: 1 });
   UW.bubbles.update(UW_LAKE, T, 0.0, 1.35);
   povU(mixU(UL(0.18, 1.38, 2.35), UL(0.05, 1.35, 1.82), u), UL(0.0, 1.25 + bob, -0.15), 42);
-  wobU(0.004, 0.6);
-  waterTintOV(T, false);
+  wobU(0.004, 0.6); waterTintOV(T, false);
   fadeU(1 - smU(T / 0.35));
 });
 
-// =========================================================================
-// SHOT 1A (2.55s - 5.65s): "Pero ang mas nakakagulat, ngayon mismo, tumatalon ang crush ko sa lawa..."
-// Golden afternoon dock — Maya runs RIGHT-to-LEFT toward the end of the dock, drops her 3D yellow umbrella & leaps into the LAKE!
-// =========================================================================
 shU(2.55, 'uwDock', (t, T) => {
   const u = smU((T - 2.55) / 3.10);
   CUW.maya.root.visible = true;
-  UW.umbrella.visible = true;
-
   const runEnd = 4.25;
   if (T < runEnd) {
     const ru = smU((T - 2.55) / (runEnd - 2.55));
-    const mx = lerpU(1.45, -0.32, ru);
-    const mz = lerpU(0.15, -0.25, ru);
-    A6(CUW.maya, {
-      x: UW_DOCK + mx, y: 0, z: mz,
-      ry: -1.32, pose: 'run', pp: { phase: (T - 2.55) * 3.2 },
-      expr: 'worried', gaze: [-0.15, -0.1], toff: 2
-    });
-    // Maya clutches the yellow umbrella as she sprints toward the water
-    UW.umbrella.position.set(UW_DOCK + mx - 0.16, 1.52 + Math.sin(T * 10) * 0.03, mz + 0.14);
-    UW.umbrella.rotation.set(0.18, -0.4, 0.22);
+    const mx = lerpU(1.45, -0.32, ru), mz = lerpU(0.15, -0.25, ru);
+    A6(CUW.maya, { x: UW_DOCK + mx, y: 0, z: mz, ry: -1.32, pose: 'walkHold', pp: { phase: (T - 2.55) * 3.2 }, expr: 'worried', gaze: [-0.15, -0.1], toff: 2 });
+    UW.attachUmbrella(CUW.maya);
   } else {
-    // Maya leaps OFF the left end of the dock straight into the open lake water!
     const ju = smU((T - runEnd) / 1.35);
     const mx = lerpU(-0.32, -1.95, ju);
     const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.65 ? (ju - 0.65) * 2.8 : 0);
     const mz = lerpU(-0.25, -0.85, ju);
-    A6(CUW.maya, {
-      x: UW_DOCK + mx, y: Math.max(-0.9, my), z: mz,
-      ry: -1.35, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2
-    });
-    // Yellow umbrella dropped onto the wooden dock behind her!
-    UW.umbrella.position.set(UW_DOCK - 0.12, 0.24, -0.10);
-    UW.umbrella.rotation.set(1.38, -0.5, -0.65);
+    A6(CUW.maya, { x: UW_DOCK + mx, y: Math.max(-0.9, my), z: mz, ry: -1.35, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2 });
+    UW.dropUmbrella(UW_DOCK - 0.12, 0.24, -0.10);
   }
-
   povU(mixU(UD(0.45, 1.52, 3.15), UD(-0.35, 1.48, 2.75), u), UD(lerpU(0.35, -0.85, u), 1.05, -0.25), 46);
   wobU(0.003, 0.8);
-}, { trans: 'dip' });
-
-// =========================================================================
-// SHOT 1B (5.65s - 8.40s): "...para iligtas ako."
-// Underwater plunge! Maya plunges downward in full view (head to yellow boots!) using 'fall' pose, Nico looks up in shock!
-// =========================================================================
-shU(5.65, 'uwLake', (t, T) => {
-  const u = smU((T - 5.65) / 2.75);
-  CUW.nico.root.visible = true;
-  CUW.maya.root.visible = true;
-
-  // Nico on lakebed looking up in shock
-  A6(CUW.nico, {
-    x: UW_LAKE - 0.68, y: 0.04, z: -0.15,
-    ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1
-  });
-  // Maya plunging downward from above — kept fully inside frame with dynamic 'fall' pose!
-  const my = lerpU(1.18, 0.26, u);
-  A6(CUW.maya, {
-    x: UW_LAKE + 0.56, y: my, z: -0.25,
-    ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3
-  });
-  UW.bubbles.update(UW_LAKE, T, 0.56, my + 0.25);
-
-  povU(mixU(UL(0.0, 1.38, 3.05), UL(0.0, 1.30, 2.65), u), UL(0.0, lerpU(1.32, 1.12, u), -0.2), 48);
-  wobU(0.005, 1.1);
-  waterTintOV(T, false);
-  // Brief white splash flash at entry
-  const sp = Math.max(0, 1 - (T - 5.65) / 0.35) * 0.28;
-  if (sp > 0.01) fadeU(sp, '#d4f6ff');
 });
 
-// =========================================================================
-// SHOT 2 (8.40s - 13.45s): "Ang problema, buong buhay niya, sinabihan siyang allergic siya sa tubig."
-// Lakeside dock flashback — Maya holds her open 3D yellow umbrella firmly, looking worried at the water
-// =========================================================================
+shU(5.65, 'uwLake', (t, T) => {
+  const u = smU((T - 5.65) / 2.75);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
+  A6(CUW.nico, { x: UW_LAKE - 0.68, y: 0.04, z: -0.15, ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1 });
+  const my = lerpU(1.18, 0.26, u);
+  A6(CUW.maya, { x: UW_LAKE + 0.56, y: my, z: -0.25, ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3 });
+  UW.bubbles.update(UW_LAKE, T, 0.56, my + 0.25);
+  povU(mixU(UL(0.0, 1.38, 3.05), UL(0.0, 1.30, 2.65), u), UL(0.0, lerpU(1.32, 1.12, u), -0.2), 48);
+  wobU(0.005, 1.1); waterTintOV(T, false);
+});
+
 shU(8.40, 'uwDock', (t, T) => {
   const u = smU((T - 8.40) / 5.05);
   CUW.maya.root.visible = true;
-  UW.umbrella.visible = true;
-
-  A6(CUW.maya, {
-    x: UW_DOCK - 0.32, y: 0, z: -0.22,
-    ry: lerpU(0.28, 0.12, u), pose: 'stand', expr: 'worried', gaze: [0.15, -0.15], toff: 4
-  });
-  // Open 3D yellow umbrella held right above Maya's head & right shoulder (100% visible!)
-  const sway = Math.sin(T * 1.9) * 0.025;
-  UW.umbrella.position.set(UW_DOCK - 0.16, 1.56 + sway, -0.12);
-  UW.umbrella.rotation.set(0.06, 0.25, -0.08 + sway);
-
-  povU(mixU(UD(0.05, 1.48, 2.45), UD(-0.08, 1.42, 1.98), u), UD(-0.26, 1.22, -0.22), 42);
+  A6(CUW.maya, { x: UW_DOCK - 0.28, y: 0, z: -0.22, ry: lerpU(0.26, 0.10, u), pose: 'hold', expr: 'worried', gaze: [0.15, -0.15], toff: 4 });
+  UW.attachUmbrella(CUW.maya);
+  povU(mixU(UD(0.05, 1.48, 2.55), UD(-0.08, 1.42, 2.08), u), UD(-0.26, 1.24, -0.22), 43);
   wobU(0.0025, 0.5);
   uwBadgeOV('ALLERGIC SA TUBIG?', 'BAWAL MABASA — KAHIT PATAK', smU((T - 8.75) / 0.4) * (1 - smU((T - 12.95) / 0.4)), '#f4c828');
-}, { trans: 'dip' });
+});
 
-// =========================================================================
-// SHOT 3 (13.45s - 18.10s): "At ang mas malaking problema, may bahay sa ilalim ng lawang iyon,"
-// Dramatic reveal of the glowing salvaged underwater house + Nico walking up in awe
-// =========================================================================
 shU(13.45, 'uwHouse', (t, T) => {
   const u = smU((T - 13.45) / 4.65);
   CUW.nico.root.visible = true;
-  const walkU = smU((T - 13.45) / 2.4);
-  const nx = lerpU(-1.45, -0.78, walkU);
-  const walking = walkU < 0.94;
-  A6(CUW.nico, {
-    x: UW_HOUSE + nx, y: 0.02, z: 0.35,
-    ry: walking ? 1.15 : 2.25,
-    pose: walking ? 'walk' : 'stand',
-    pp: walking ? { phase: (T - 13.45) * 1.6 } : undefined,
-    expr: 'shock', gaze: [0.2, 0.15], toff: 5
-  });
+  const walkU = smU((T - 13.45) / 2.4), nx = lerpU(-1.45, -0.78, walkU), walking = walkU < 0.94;
+  A6(CUW.nico, { x: UW_HOUSE + nx, y: 0.02, z: 0.35, ry: walking ? 1.15 : 2.25, pose: walking ? 'walk' : 'stand', pp: walking ? { phase: (T - 13.45) * 1.6 } : undefined, expr: 'shock', gaze: [0.2, 0.15], toff: 5 });
   UW.bubbles.update(UW_HOUSE, T, nx, 1.32);
-
   povU(mixU(UH(-0.15, 1.52, 3.15), UH(0.05, 1.46, 2.45), u), UH(0.05, 1.25, -0.6), 46);
-  wobU(0.0035, 0.55);
-  waterTintOV(T, true);
+  wobU(0.0035, 0.55); waterTintOV(T, true);
   uwBadgeOV('ILALIM NG LAWA', 'SIKRETONG BAHAY SA PUTIKAN', smU((T - 14.0) / 0.45) * (1 - smU((T - 17.6) / 0.4)), '#ffae4a');
-}, { trans: 'dip' });
+});
 
-// =========================================================================
-// SHOT 4 (18.10s - 23.00s): "...at may nakatira roon na hindi dapat makita ng kahit sino."
-// Mysterious push-in on Lolo Arturo seated calmly underwater in his real 3D armchair + teacup!
-// =========================================================================
 shU(18.10, 'uwHouse', (t, T) => {
-  const u = smU((T - 18.10) / 4.90);
-  UW.armchair.visible = true;
-  UW.crateTable.visible = true;
-  CUW.lolo.root.visible = true;
-
-  // Lolo Arturo seated calmly on the underwater armchair, slowly turning to face camera
+  const u = smU((T - 18.10) / 5.10);
+  UW.armchair.visible = true; UW.crateTable.visible = true; CUW.lolo.root.visible = true;
   const turnU = smU((T - 19.2) / 2.2);
-  A6(CUW.lolo, {
-    x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22,
-    ry: lerpU(-0.48, -0.14, turnU),
-    pose: 'sit', expr: 'serious', gaze: [lerpU(-0.2, 0.0, turnU), 0.0], toff: 6
-  });
+  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: lerpU(-0.48, -0.14, turnU), pose: 'sit', expr: 'serious', gaze: [lerpU(-0.2, 0.0, turnU), 0.0], toff: 6 });
   UW.bubbles.update(UW_HOUSE, T, 0.45, 1.38);
+  povU(mixU(UH(0.18, 1.32, 2.05), UH(0.32, 1.26, 1.48), u), UH(0.42, 1.12, -0.22), lerpU(42, 36, u));
+  wobU(0.003, 0.55); waterTintOV(T, true);
+});
 
-  povU(mixU(UH(0.18, 1.32, 2.05), UH(0.32, 1.26, 1.42), u), UH(0.42, 1.12, -0.22), lerpU(42, 36, u));
-  wobU(0.003, 0.55);
-  waterTintOV(T, true);
-  fadeU(smU((T - 22.40) / 0.60));
+// ==================== ACT 1: BATHTUB DISCOVERY & ODD JOBS (00:23.2 - 02:45) ====================
+shU(23.2, 'uwBath', (t, T) => {
+  const u = smU((T - 23.2) / 18.8);
+  CUW.mama.root.visible = true; CUW.tommy.root.visible = true; UW.tub.visible = true;
+  UW.tub.position.set(UW_BATH + 0.35, 0, -0.25);
+  A6(CUW.mama, { x: UW_BATH - 0.65, y: 0, z: -0.1, ry: 0.72, pose: T > 30 ? 'handsFace' : 'stand', expr: T > 30 ? 'shock' : 'worried', talk: T > 30, toff: 7 });
+  A6(CUW.tommy, { x: UW_BATH + 0.35, y: 0.12, z: -0.25, ry: -0.35, pose: 'floorSit', expr: 'smile', toff: 8 });
+  UW.bubbles.update(UW_BATH, T, 0.35, 0.45);
+  povU(mixU(UB(-0.25, 1.48, 2.75), UB(0.05, 1.38, 2.25), u), UB(-0.08, 1.05, -0.2), 45);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('2 YEARS OLD', 'NATUTULOG SA ILALIM NG TUBIG', smU((T - 24.5) / 0.5) * (1 - smU((T - 31.0) / 0.5)), '#5ad2f4');
+});
+
+shU(42.0, 'uwHome', (t, T) => {
+  const u = smU((T - 42.0) / 16.0);
+  UW.homeTable.visible = true; CUW.nico.root.visible = true; CUW.mama.root.visible = true;
+  A6(CUW.nico, { x: UW_HOME - 0.45, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.25, pose: 'sitTable', expr: 'neutral', toff: 9 });
+  A6(CUW.mama, { x: UW_HOME + 0.62, y: 0, z: -0.22, ry: -0.65, pose: 'stand', expr: 'worried', talk: true, toff: 10 });
+  povU(mixU(UHM(0.15, 1.45, 2.65), UHM(-0.08, 1.38, 2.15), u), UHM(0.0, 1.15, -0.25), 44);
+  wobU(0.002, 0.45);
+  uwBadgeOV('DIAGNOSIS NG DOKTOR', '"OKAY NAMAN. BORED LANG."', smU((T - 44.0) / 0.5) * (1 - smU((T - 52.0) / 0.5)), '#f4c828');
+});
+
+shU(58.0, 'uwPlaza', (t, T) => {
+  const u = smU((T - 58.0) / 24.0);
+  CUW.nico.root.visible = true; CUW.mangpiko.root.visible = true;
+  const nx = lerpU(-1.1, -0.15, smU((T - 58.0) / 6.0));
+  A6(CUW.nico, { x: UW_PLAZA + nx, y: 0, z: -0.15, ry: 0.75, pose: T < 64 ? 'walk' : 'stand', pp: { phase: T * 1.8 }, expr: 'neutral', toff: 11 });
+  A6(CUW.mangpiko, { x: UW_PLAZA + 0.72, y: 0, z: -0.2, ry: -0.82, pose: 'hold', expr: 'happy', talk: true, toff: 12 });
+  povU(mixU(UP(0.0, 1.52, 2.95), UP(0.22, 1.44, 2.35), u), UP(0.2, 1.18, -0.18), 45);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('SIDELINE SA BARANGAY', 'PUSTISO • SUSI • CELLPHONE SA POOL', smU((T - 60.0) / 0.5) * (1 - smU((T - 70.0) / 0.5)), '#38d2e8');
+});
+
+shU(82.0, 'uwHome', (t, T) => {
+  const u = smU((T - 82.0) / 20.0);
+  UW.homeTable.visible = true; CUW.nico.root.visible = true; CUW.tommy.root.visible = true;
+  A6(CUW.nico, { x: UW_HOME - 0.35, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.2, pose: 'sitTable', expr: 'smile', toff: 13 });
+  A6(CUW.tommy, { x: UW_HOME + 0.48, y: 0, z: -0.1, ry: -0.75, pose: 'pour', expr: 'happy', talk: true, toff: 14 });
+  povU(mixU(UHM(0.2, 1.42, 2.55), UHM(0.0, 1.35, 2.05), u), UHM(0.05, 1.05, -0.22), 44);
+  wobU(0.002, 0.45);
+  uwBadgeOV('SIKRETO SA BULSA', 'FISH FOOD MULA KAY TOTO', smU((T - 85.0) / 0.5) * (1 - smU((T - 95.0) / 0.5)), '#ffae4a');
+});
+
+shU(102.0, 'uwDock', (t, T) => {
+  const u = smU((T - 102.0) / 22.0);
+  CUW.lolo.root.visible = true; CUW.nico.root.visible = true; CUW.danny.root.visible = true;
+  A6(CUW.lolo, { x: UW_DOCK + 0.52, y: 0, z: -0.25, ry: -0.78, pose: 'crossed', expr: 'angry', talk: T > 106 && T < 114, toff: 15 });
+  A6(CUW.nico, { x: UW_DOCK - 0.55, y: 0, z: 0.05, ry: 0.72, pose: 'stand', expr: 'worried', toff: 16 });
+  A6(CUW.danny, { x: UW_DOCK - 1.25, y: 0, z: 0.25, ry: 0.35, pose: 'handsFace', expr: 'scared', toff: 17 });
+  povU(mixU(UD(-0.2, 1.52, 3.15), UD(0.15, 1.45, 2.55), u), UD(0.0, 1.18, -0.15), 46);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('LAWA NI LOLO ARTURO', 'BAWAL LUMANGOY. LALO KA NA.', smU((T - 104.0) / 0.5) * (1 - smU((T - 115.0) / 0.5)), '#ff5e57');
+});
+
+shU(124.0, 'uwPlaza', (t, T) => {
+  const u = smU((T - 124.0) / 21.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
+  A6(CUW.nico, { x: UW_PLAZA - 0.52, y: 0, z: -0.12, ry: 0.75, pose: 'hold', expr: 'smile', talk: T > 130, toff: 18 });
+  A6(CUW.maya, { x: UW_PLAZA + 0.52, y: 0, z: -0.18, ry: -0.72, pose: 'hold', expr: T > 132 ? 'happy' : 'shock', toff: 19 });
+  UW.attachUmbrella(CUW.maya);
+  povU(mixU(UP(0.0, 1.48, 2.75), UP(0.05, 1.42, 2.15), u), UP(0.0, 1.18, -0.15), 44);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('FOUNTAIN SA PLAZA', 'NAHAWAKAN ANG BASANG PHONE — WALANG NAMAGA!', smU((T - 127.0) / 0.5) * (1 - smU((T - 139.0) / 0.5)), '#f4c828');
+});
+
+shU(145.0, 'uwPlaza', (t, T) => {
+  const u = smU((T - 145.0) / 20.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
+  A6(CUW.nico, { x: UW_PLAZA - 0.42, y: 0, z: -0.1, ry: 0.62, pose: 'stand', expr: 'happy', toff: 20 });
+  A6(CUW.maya, { x: UW_PLAZA + 0.42, y: 0, z: -0.15, ry: -0.62, pose: 'hold', expr: 'smile', talk: true, toff: 21 });
+  UW.attachUmbrella(CUW.maya);
+  povU(mixU(UP(-0.15, 1.45, 2.35), UP(0.12, 1.42, 2.05), u), UP(0.0, 1.22, -0.12), 42);
+  wobU(0.002, 0.45);
+});
+
+// ==================== ACT 2: PICNIC, WEDDING RING & LOLO'S SECRET (02:45 - 04:16) ====================
+shU(165.0, 'uwDock', (t, T) => {
+  const u = smU((T - 165.0) / 18.0);
+  CUW.nico.root.visible = true; CUW.mama.root.visible = true; CUW.maya.root.visible = true;
+  A6(CUW.nico, { x: UW_DOCK - 0.25, y: 0, z: 0.1, ry: -0.5, pose: 'stand', expr: T > 174 ? 'shock' : 'smile', toff: 22 });
+  A6(CUW.mama, { x: UW_DOCK + 0.58, y: 0, z: 0.05, ry: -0.85, pose: T > 173 ? 'reachUp' : 'stand', expr: T > 173 ? 'shock' : 'happy', toff: 23 });
+  A6(CUW.maya, { x: UW_DOCK - 1.15, y: 0, z: -0.35, ry: 0.72, pose: 'hold', expr: 'shock', toff: 24 });
+  UW.attachUmbrella(CUW.maya);
+  // Flying wedding ring arc into the lake!
+  if (T > 174.5 && T < 180.5) {
+    const ru = smU((T - 174.5) / 3.5);
+    UW.ring.visible = true;
+    UW.ring.position.set(UW_DOCK + lerpU(0.4, -2.2, ru), 1.3 + 4 * 0.9 * ru * (1 - ru) - ru * 1.1, lerpU(0.0, -0.8, ru));
+    UW.ring.rotation.set(T * 8, T * 6, 0);
+  }
+  povU(mixU(UD(0.1, 1.52, 3.05), UD(-0.35, 1.48, 2.75), u), UD(-0.15, 1.18, -0.1), 46);
+  wobU(0.003, 0.7);
+  uwBadgeOV('WEDDING RING NI NANAY', 'LUMIPAD DIRETSO SA LAWA!', smU((T - 175.0) / 0.4) * (1 - smU((T - 181.5) / 0.4)), '#ffd448');
+});
+
+shU(183.0, 'uwDock', (t, T) => {
+  const u = smU((T - 183.0) / 18.0);
+  CUW.nico.root.visible = true; CUW.lolo.root.visible = true; CUW.mama.root.visible = true;
+  A6(CUW.nico, { x: UW_DOCK - 0.15, y: 0, z: -0.05, ry: 0.45, pose: 'stand', expr: 'worried', toff: 25 });
+  A6(CUW.lolo, { x: UW_DOCK + 0.58, y: 0, z: -0.18, ry: -0.75, pose: 'crossed', expr: 'angry', talk: T > 194, toff: 26 });
+  A6(CUW.mama, { x: UW_DOCK - 0.98, y: 0, z: 0.12, ry: 0.65, pose: 'handsFace', expr: 'sad', toff: 27 });
+  povU(mixU(UD(0.0, 1.48, 2.75), UD(0.12, 1.44, 2.25), u), UD(0.0, 1.22, -0.08), 44);
+  wobU(0.0025, 0.5);
+});
+
+shU(201.0, 'uwDock', (t, T) => {
+  const u = smU((T - 201.0) / 25.0);
+  CUW.nico.root.visible = true; CUW.lolo.root.visible = true;
+  A6(CUW.nico, { x: UW_DOCK - 0.55, y: T < 212 ? 0.35 : 0, z: -0.25, ry: 0.75, pose: T < 212 ? 'fall' : 'stand', expr: 'shock', toff: 28 });
+  A6(CUW.lolo, { x: UW_DOCK + 0.45, y: 0, z: -0.15, ry: -0.82, pose: 'stand', expr: 'angry', talk: T > 208 && T < 216, toff: 29 });
+  povU(mixU(UD(-0.15, 1.46, 2.85), UD(0.05, 1.38, 2.25), u), UD(0.0, 1.18, -0.2), 45);
+  wobU(0.003, 0.65);
+  uwBadgeOV('PALIHIM NA PAGSISID', 'BASANG-BASA ANG TSINELAS NI LOLO', smU((T - 214.0) / 0.5) * (1 - smU((T - 224.0) / 0.5)), '#38d2e8');
+});
+
+shU(226.0, 'uwDock', (t, T) => {
+  const u = smU((T - 226.0) / 30.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
+  A6(CUW.nico, { x: UW_DOCK - 0.45, y: 0, z: -0.12, ry: 0.72, pose: 'stand', expr: 'serious', talk: T > 240, toff: 30 });
+  A6(CUW.maya, { x: UW_DOCK + 0.48, y: 0, z: -0.18, ry: -0.75, pose: 'hold', expr: 'worried', talk: T < 240, toff: 31 });
+  UW.attachUmbrella(CUW.maya);
+  povU(mixU(UD(0.0, 1.48, 2.65), UD(0.0, 1.42, 2.08), u), UD(0.0, 1.22, -0.15), 43);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('SENYAS SA LUBID', '1 HILA: OK • 2: LABAS • 3: TULONG!', smU((T - 244.0) / 0.5) * (1 - smU((T - 255.0) / 0.5)), '#f4c828');
+});
+
+// ==================== ACT 2B: THE DARK PIPE & UNDERWATER HOUSE (04:16 - 05:30) ====================
+shU(256.0, 'uwPipe', (t, T) => {
+  const u = smU((T - 256.0) / 10.0);
+  CUW.nico.root.visible = true;
+  const nz = lerpU(1.1, -0.75, u);
+  A6(CUW.nico, { x: UW_PIPE, y: 0.04, z: nz, ry: Math.PI, pose: 'walk', pp: { phase: T * 1.9 }, expr: 'worried', toff: 32 });
+  UW.bubbles.update(UW_PIPE, T, 0.0, 1.25);
+  povU(mixU(UPI(0.0, 1.38, 2.55), UPI(0.0, 1.35, 1.55), u), UPI(0.0, 1.15, -1.2), 48);
+  wobU(0.005, 0.9); waterTintOV(T, true);
+  uwBadgeOV('200 METERS SA DILIM', 'LUMANG LAGUSAN SA ILALIM NG LAWA', smU((T - 257.0) / 0.4) * (1 - smU((T - 264.5) / 0.4)), '#38d2e8');
+});
+
+shU(266.0, 'uwHouse', (t, T) => {
+  const u = smU((T - 266.0) / 18.0);
+  CUW.nico.root.visible = true; UW.tub.visible = true;
+  UW.tub.position.set(UW_HOUSE + 0.88, 0, -0.45);
+  UW.tub.rotation.y = -0.45;
+  A6(CUW.nico, { x: UW_HOUSE - 0.65, y: 0.02, z: 0.25, ry: 0.82, pose: 'stand', expr: 'shock', toff: 33 });
+  UW.bubbles.update(UW_HOUSE, T, -0.65, 1.32);
+  povU(mixU(UH(-0.15, 1.52, 3.05), UH(0.18, 1.42, 2.35), u), UH(0.15, 1.12, -0.35), 46);
+  wobU(0.0035, 0.55); waterTintOV(T, true);
+  uwBadgeOV('LUMANG ASUL NA BATYA', 'TAG: "MAYA — 2 YEARS OLD"', smU((T - 274.0) / 0.5) * (1 - smU((T - 283.0) / 0.5)), '#ffae4a');
+});
+
+shU(284.0, 'uwHouse', (t, T) => {
+  const u = smU((T - 284.0) / 21.0);
+  UW.armchair.visible = true; UW.crateTable.visible = true;
+  CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
+  UW.catfish.visible = true; UW.ring.visible = true;
+  const cx = -0.85 + Math.sin(T * 0.9) * 0.25, cy = 0.72 + Math.sin(T * 1.4) * 0.1;
+  UW.catfish.position.set(UW_HOUSE + cx, cy, -0.35);
+  UW.catfish.rotation.y = 0.25 + Math.sin(T * 1.2) * 0.12;
+  UW.ring.position.set(UW_HOUSE + cx + 0.56, cy - 0.02, -0.22);
+  UW.ring.rotation.set(0, T * 3.0, 0);
+  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.35, pose: 'sit', expr: 'serious', talk: T > 296, toff: 34 });
+  A6(CUW.nico, { x: UW_HOUSE - 0.85, y: 0.02, z: 0.55, ry: 0.95, pose: 'stand', expr: 'shock', talk: T > 299 && T < 304, toff: 35 });
+  UW.bubbles.update(UW_HOUSE, T, 0.45, 1.38);
+  povU(mixU(UH(0.0, 1.42, 2.75), UH(0.15, 1.34, 2.05), u), UH(0.1, 1.08, -0.25), 44);
+  wobU(0.003, 0.55); waterTintOV(T, true);
+  uwBadgeOV('HINDI AKO NAG-IISA', 'SI LOLO ARTURO AT SI INDAY (HITO)', smU((T - 291.0) / 0.5) * (1 - smU((T - 302.0) / 0.5)), '#ffd448');
+});
+
+shU(305.0, 'uwHouse', (t, T) => {
+  const u = smU((T - 305.0) / 25.0);
+  UW.armchair.visible = true; UW.crateTable.visible = true; CUW.lolo.root.visible = true;
+  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.22, pose: 'sitSad', expr: 'sad', talk: true, toff: 36 });
+  UW.bubbles.update(UW_HOUSE, T, 0.45, 1.35);
+  povU(mixU(UH(0.22, 1.34, 2.15), UH(0.32, 1.28, 1.62), u), UH(0.42, 1.14, -0.22), 40);
+  wobU(0.0025, 0.45); waterTintOV(T, true);
+  uwBadgeOV('50 TAON SA ILALIM', '412 NA GAMIT PA ANG IBABALIK', smU((T - 314.0) / 0.5) * (1 - smU((T - 327.0) / 0.5)), '#ffae4a');
+});
+
+// ==================== ACT 3: PROMISE, DRAIN THREAT & 412 ITEMS (05:30 - 07:22) ====================
+shU(330.0, 'uwHouse', (t, T) => {
+  const u = smU((T - 330.0) / 25.0);
+  UW.armchair.visible = true; CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
+  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.45, pose: 'sit', expr: 'worried', talk: T < 345, toff: 37 });
+  const yank = T > 348 ? smU((T - 348) / 4.5) : 0;
+  A6(CUW.nico, { x: UW_HOUSE + lerpU(-0.55, -2.2, yank), y: 0.04 + yank * 0.4, z: 0.15, ry: 0.78, pose: yank > 0.05 ? 'fall' : 'stand', expr: yank > 0.05 ? 'shock' : 'worried', toff: 38 });
+  UW.bubbles.update(UW_HOUSE, T, -0.55, 1.32);
+  povU(mixU(UH(0.0, 1.42, 2.65), UH(-0.25, 1.38, 2.25), u), UH(-0.05, 1.15, -0.15), 44);
+  wobU(0.003, 0.6); waterTintOV(T, true);
+});
+
+shU(355.0, 'uwDock', (t, T) => {
+  const u = smU((T - 355.0) / 25.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.aleng.root.visible = true;
+  A6(CUW.nico, { x: UW_DOCK - 0.55, y: 0, z: 0.05, ry: 0.68, pose: 'stand', expr: 'worried', talk: T < 368, toff: 39 });
+  A6(CUW.maya, { x: UW_DOCK + 0.25, y: 0, z: -0.12, ry: -0.75, pose: 'hold', expr: 'sad', talk: T > 362 && T < 372, toff: 40 });
+  UW.attachUmbrella(CUW.maya);
+  A6(CUW.aleng, { x: UW_DOCK + 1.18, y: 0, z: -0.32, ry: -0.92, pose: 'crossed', expr: 'angry', talk: T > 372, toff: 41 });
+  povU(mixU(UD(-0.15, 1.48, 2.95), UD(0.25, 1.45, 2.65), u), UD(0.15, 1.18, -0.12), 46);
+  wobU(0.0025, 0.55);
+  uwBadgeOV('DRAIN VALVE ALERT', 'BUBUKSAN SA SABADO • 12:00 PM', smU((T - 371.0) / 0.5) * (1 - smU((T - 379.0) / 0.5)), '#ff5e57');
+});
+
+shU(380.0, 'uwPlaza', (t, T) => {
+  const u = smU((T - 380.0) / 32.0);
+  CUW.nico.root.visible = true; CUW.lolo.root.visible = true; CUW.mangpiko.root.visible = true;
+  const wx = lerpU(-1.25, 0.35, smU((T - 380.0) / 14.0));
+  A6(CUW.nico, { x: UW_PLAZA + wx - 0.35, y: 0, z: 0.05, ry: 0.85, pose: T < 394 ? 'walkHold' : 'stand', pp: { phase: T * 1.7 }, expr: 'smile', toff: 42 });
+  A6(CUW.lolo, { x: UW_PLAZA + wx + 0.35, y: 0, z: -0.12, ry: 0.75, pose: T < 394 ? 'walk' : 'stand', pp: { phase: T * 1.6 + 0.4 }, expr: 'smile', toff: 43 });
+  A6(CUW.mangpiko, { x: UW_PLAZA + 1.25, y: 0, z: -0.25, ry: -0.95, pose: 'clap', expr: 'happy', toff: 44 });
+  povU(mixU(UP(-0.2, 1.52, 3.15), UP(0.35, 1.44, 2.55), u), UP(lerpU(-0.3, 0.45, u), 1.15, -0.12), 46);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('412 NA GAMIT IBINALIK', '"NAHANAP ITO NI LOLO ARTURO"', smU((T - 392.0) / 0.5) * (1 - smU((T - 408.0) / 0.5)), '#f4c828');
+});
+
+shU(412.0, 'uwDock', (t, T) => {
+  const u = smU((T - 412.0) / 30.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
+  A6(CUW.nico, { x: UW_DOCK - 0.42, y: 0, z: -0.1, ry: 0.72, pose: 'stand', expr: 'serious', talk: T > 420 && T < 434, toff: 45 });
+  A6(CUW.maya, { x: UW_DOCK + 0.45, y: 0, z: -0.15, ry: -0.75, pose: 'hold', expr: T > 432 ? 'determined' : 'worried', talk: T > 434, toff: 46 });
+  UW.attachUmbrella(CUW.maya);
+  povU(mixU(UD(0.0, 1.48, 2.55), UD(0.0, 1.42, 2.02), u), UD(0.0, 1.22, -0.12), 43);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('SABADO • 11:00 AM', '"IBALIK MO ANG LOLO KO."', smU((T - 432.0) / 0.4) * (1 - smU((T - 441.0) / 0.4)), '#ff5e57');
+});
+
+// ==================== ACT 4: CLIMAX — FISH FOOD, SINIGANG, VORTEX & RESCUE (07:22 - 09:04) ====================
+shU(442.0, 'uwHouse', (t, T) => {
+  const u = smU((T - 442.0) / 30.0);
+  UW.armchair.visible = true; UW.crateTable.visible = true;
+  CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
+  UW.catfish.visible = true; UW.ring.visible = true;
+  UW.catfish.position.set(UW_HOUSE - 0.95, 0.65 + Math.sin(T * 2.0) * 0.08, -0.35);
+  const sneezeU = smU((T - 452.0) / 2.5);
+  UW.ring.position.set(UW_HOUSE + lerpU(-0.42, -0.58, sneezeU), lerpU(0.72, 1.15, sneezeU), lerpU(-0.25, 0.15, sneezeU));
+  UW.ring.rotation.set(T * 5, T * 4, 0);
+  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: T > 466 ? 0 : sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.35, pose: T > 466 ? 'stand' : 'sit', expr: T > 463 ? 'happy' : 'sad', toff: 47 });
+  A6(CUW.nico, { x: UW_HOUSE - 0.58, y: 0.02, z: 0.2, ry: 0.85, pose: 'hold', expr: 'smile', talk: T > 458, toff: 48 });
+  UW.bubbles.update(UW_HOUSE, T, 0.0, 1.25);
+  povU(mixU(UH(0.0, 1.42, 2.65), UH(0.08, 1.36, 2.15), u), UH(0.0, 1.14, -0.15), 44);
+  wobU(0.003, 0.6); waterTintOV(T, true);
+  uwBadgeOV('11:30 AM • ILALIM NG LAWA', '"MAY SINIGANG PO SA BAHAY NAMIN."', smU((T - 458.0) / 0.5) * (1 - smU((T - 470.0) / 0.5)), '#ffae4a');
+});
+
+shU(472.0, 'uwHouse', (t, T) => {
+  const u = smU((T - 472.0) / 22.0);
+  UW.armchair.visible = true; CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
+  const shake = Math.sin(T * 26) * 0.05;
+  A6(CUW.nico, { x: UW_HOUSE - 0.45 + shake, y: 0.05, z: 0.15, ry: 0.55, pose: 'reachUp', expr: 'scared', toff: 49 });
+  A6(CUW.lolo, { x: UW_HOUSE + 0.42 + shake, y: 0.02, z: -0.15, ry: -0.45, pose: 'handsFace', expr: 'shock', toff: 50 });
+  UW.bubbles.update(UW_HOUSE, T, 0.0, 1.15);
+  povU(mixU(UH(0.0, 1.42, 2.75), UH(0.05, 1.38, 2.25), u), UH(0.0, 1.18, -0.1), 46);
+  wobU(0.009, 2.2); waterTintOV(T, true);
+  uwBadgeOV('12:00 PM • BUMUKAS ANG DRAIN!', 'TATLONG HILA SA LUBID — TULONG!', smU((T - 475.0) / 0.4) * (1 - smU((T - 492.0) / 0.4)), '#ff5e57');
+});
+
+shU(494.0, 'uwDock', (t, T) => {
+  const u = smU((T - 494.0) / 18.0);
+  CUW.maya.root.visible = true;
+  if (T < 504.0) {
+    const ru = smU((T - 494.0) / 10.0);
+    const mx = lerpU(1.35, -0.32, ru);
+    A6(CUW.maya, { x: UW_DOCK + mx, y: 0, z: -0.15, ry: -1.32, pose: 'walkHold', pp: { phase: T * 3.0 }, expr: 'determined', toff: 51 });
+    UW.attachUmbrella(CUW.maya);
+  } else {
+    const ju = smU((T - 504.0) / 7.5);
+    const mx = lerpU(-0.32, -1.95, ju);
+    const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.65 ? (ju - 0.65) * 2.8 : 0);
+    A6(CUW.maya, { x: UW_DOCK + mx, y: Math.max(-0.9, my), z: -0.55, ry: -1.35, pose: 'fall', expr: 'shock', toff: 51 });
+    UW.dropUmbrella(UW_DOCK - 0.12, 0.24, -0.10);
+  }
+  povU(mixU(UD(0.4, 1.52, 3.15), UD(-0.35, 1.48, 2.75), u), UD(lerpU(0.3, -0.85, u), 1.05, -0.2), 46);
+  wobU(0.0035, 0.9);
+});
+
+shU(512.0, 'uwLake', (t, T) => {
+  const u = smU((T - 512.0) / 32.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
+  const calm = T > 532.0;
+  A6(CUW.nico, { x: UW_LAKE - 0.58, y: 0.04, z: -0.1, ry: 0.75, pose: calm ? 'stand' : 'reachUp', expr: calm ? 'happy' : 'scared', toff: 52 });
+  A6(CUW.maya, { x: UW_LAKE + 0.08, y: lerpU(0.75, 0.04, smU((T - 512.0) / 8.0)), z: -0.15, ry: -0.25, pose: calm ? 'stand' : 'fall', expr: calm ? 'smile' : 'scared', talk: calm, toff: 53 });
+  A6(CUW.lolo, { x: UW_LAKE + 0.78, y: 0.04, z: -0.12, ry: -0.78, pose: 'stand', expr: calm ? 'happy' : 'worried', talk: T > 525 && T < 532, toff: 54 });
+  UW.bubbles.update(UW_LAKE, T, 0.08, 1.25);
+  povU(mixU(UL(0.0, 1.42, 3.05), UL(0.05, 1.32, 2.25), u), UL(0.05, 1.15, -0.12), 45);
+  wobU(0.004, 0.8); waterTintOV(T, false);
+  uwBadgeOV('40 SECONDS • HULING BULA', '"HUMINGA KA, APO." — KAYA NIYANG HUMINGA!', smU((T - 526.0) / 0.5) * (1 - smU((T - 542.0) / 0.5)), '#5ad2f4');
+});
+
+// ==================== ACT 5: PLUGGING THE DRAIN, REUNION & ENDING (09:04 - 10:46.8) ====================
+shU(544.0, 'uwLake', (t, T) => {
+  const u = smU((T - 544.0) / 28.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true; UW.tub.visible = true;
+  const pushU = smU((T - 546.0) / 14.0);
+  UW.tub.position.set(UW_LAKE + lerpU(-0.4, 0.55, pushU), 0.02, -0.28);
+  UW.tub.rotation.z = pushU > 0.85 ? Math.PI : 0;
+  A6(CUW.nico, { x: UW_LAKE + lerpU(-0.95, -0.15, pushU), y: 0.04, z: -0.05, ry: 0.95, pose: 'walk', pp: { phase: T * 1.5 }, expr: 'determined', toff: 55 });
+  A6(CUW.maya, { x: UW_LAKE + lerpU(-0.85, -0.05, pushU), y: 0.04, z: 0.35, ry: 0.85, pose: 'walk', pp: { phase: T * 1.5 + 0.3 }, expr: 'happy', toff: 56 });
+  A6(CUW.lolo, { x: UW_LAKE + lerpU(-0.75, 0.05, pushU), y: 0.04, z: -0.45, ry: 1.05, pose: 'walk', pp: { phase: T * 1.5 + 0.6 }, expr: 'smile', toff: 57 });
+  UW.bubbles.update(UW_LAKE, T, 0.1, 1.2);
+  povU(mixU(UL(-0.2, 1.48, 3.05), UL(0.15, 1.38, 2.55), u), UL(0.0, 1.05, -0.2), 46);
+  wobU(0.003, 0.6); waterTintOV(T, false);
+  uwBadgeOV('NATULAK ANG BATYA!', 'NATAKPAN ANG TUBO — LIGTAS ANG LAWA!', smU((T - 556.0) / 0.5) * (1 - smU((T - 570.0) / 0.5)), '#38d2e8');
+});
+
+shU(572.0, 'uwDock', (t, T) => {
+  const u = smU((T - 572.0) / 30.0);
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
+  CUW.tommy.root.visible = true; CUW.danny.root.visible = true; CUW.aleng.root.visible = true;
+  A6(CUW.nico,  { x: UW_DOCK - 0.65, y: 0, z: -0.05, ry: 0.35, pose: 'stand', expr: 'happy', toff: 58 });
+  A6(CUW.maya,  { x: UW_DOCK - 0.05, y: 0, z: -0.12, ry: -0.15, pose: 'stand', expr: 'happy', talk: T > 588, toff: 59 });
+  A6(CUW.lolo,  { x: UW_DOCK + 0.55, y: 0, z: -0.18, ry: -0.45, pose: 'stand', expr: 'smile', talk: T < 588, toff: 60 });
+  A6(CUW.tommy, { x: UW_DOCK - 1.25, y: 0, z: 0.25, ry: 0.65, pose: 'clap', expr: 'happy', toff: 61 });
+  A6(CUW.danny, { x: UW_DOCK + 1.15, y: 0, z: 0.12, ry: -0.75, pose: 'clap', expr: 'laugh', talk: true, toff: 62 });
+  A6(CUW.aleng, { x: UW_DOCK + 1.58, y: 0, z: -0.05, ry: -0.85, pose: 'stand', expr: 'smile', toff: 63 });
+  povU(mixU(UD(0.0, 1.54, 3.35), UD(0.0, 1.46, 2.75), u), UD(0.0, 1.18, -0.05), 46);
+  wobU(0.0025, 0.5);
+  uwBadgeOV('BAGONG KARATULA SA BAKOD', '"BAWAL LUMANGOY. MALIBAN SA IYO."', smU((T - 586.0) / 0.5) * (1 - smU((T - 600.0) / 0.5)), '#f4c828');
+});
+
+shU(602.0, 'uwHome', (t, T) => {
+  const u = smU((T - 602.0) / 26.0);
+  UW.homeTable.visible = true;
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
+  CUW.mama.root.visible = true; CUW.papa.root.visible = true; CUW.tommy.root.visible = true;
+  A6(CUW.nico,  { x: UW_HOME - 0.65, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.22, pose: 'sitTable', expr: 'happy', toff: 64 });
+  A6(CUW.maya,  { x: UW_HOME - 0.05, y: sitY(CUW.maya, 0.46), z: -0.35, ry: 0.05, pose: 'sitTable', expr: 'smile', toff: 65 });
+  A6(CUW.lolo,  { x: UW_HOME + 0.58, y: sitY(CUW.lolo, 0.46), z: -0.35, ry: -0.22, pose: 'sitTable', expr: 'happy', talk: true, toff: 66 });
+  A6(CUW.mama,  { x: UW_HOME - 1.22, y: 0, z: -0.05, ry: 0.72, pose: 'stand', expr: 'happy', toff: 67 });
+  A6(CUW.papa,  { x: UW_HOME + 1.22, y: 0, z: -0.05, ry: -0.72, pose: 'stand', expr: 'smile', toff: 68 });
+  A6(CUW.tommy, { x: UW_HOME + 0.25, y: 0, z: 0.45, ry: 2.9, pose: 'pour', expr: 'happy', toff: 69 });
+  povU(mixU(UHM(0.0, 1.54, 3.05), UHM(0.0, 1.44, 2.55), u), UHM(0.0, 1.12, -0.15), 46);
+  wobU(0.002, 0.45);
+  uwBadgeOV('LINGGO • HAPUNAN', '30 DINNER INVITES PARA KAY LOLO ARTURO', smU((T - 606.0) / 0.5) * (1 - smU((T - 620.0) / 0.5)), '#ffae4a');
+});
+
+shU(628.0, 'uwHome', (t, T) => {
+  const u = smU((T - 628.0) / 18.84);
+  UW.homeTable.visible = true;
+  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
+  CUW.mama.root.visible = true; CUW.papa.root.visible = true;
+  const slurp = T > 635.0;
+  A6(CUW.nico, { x: UW_HOME - 0.65, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.28, pose: 'sitTable', expr: slurp ? 'smug' : 'shock', talk: T > 642.0, toff: 70 });
+  A6(CUW.maya, { x: UW_HOME - 0.05, y: sitY(CUW.maya, 0.46), z: -0.35, ry: 0.05, pose: 'sitTable', expr: 'shock', toff: 71 });
+  A6(CUW.lolo, { x: UW_HOME + 0.58, y: sitY(CUW.lolo, 0.46), z: -0.35, ry: -0.25, pose: 'sitTable', expr: slurp ? 'shock' : 'happy', toff: 72 });
+  A6(CUW.mama, { x: UW_HOME - 1.22, y: 0, z: -0.05, ry: 0.72, pose: T < 634 ? 'reachUp' : 'handsFace', expr: 'shock', toff: 73 });
+  A6(CUW.papa, { x: UW_HOME + 1.22, y: 0, z: -0.05, ry: -0.72, pose: 'hold', expr: 'shock', toff: 74 });
+  if (T > 631.0 && T < 636.0) {
+    const ru = smU((T - 631.0) / 4.0);
+    UW.ring.visible = true;
+    UW.ring.position.set(UW_HOME + lerpU(-1.05, 0.48, ru), 1.05 + 4 * 0.55 * ru * (1 - ru), -0.22);
+    UW.ring.rotation.set(T * 7, T * 5, 0);
+  }
+  povU(mixU(UHM(0.0, 1.46, 2.75), UHM(-0.18, 1.36, 2.05), u), UHM(-0.15, 1.15, -0.25), lerpU(45, 38, u));
+  wobU(0.0025, 0.5);
+  uwBadgeOV('WAKAS', '"HINDI AKO."', smU((T - 642.5) / 0.4), '#f4c828');
+  fadeU(smU((T - 645.4) / 1.4));
 });
 
 

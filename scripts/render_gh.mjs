@@ -80,7 +80,7 @@ for (const part of spec.split(',')) {
 
 const t0 = Date.now();
 for (const f of frames) {
-  const fn = path.join(outdir, `f${String(f).padStart(4, '0')}.jpg`);
+  const fn = path.join(outdir, `f${String(f).padStart(5, '0')}.jpg`);
   const d = await pg.evaluate(([f, q, lk]) => {
     window.LOOK = lk;
     window.renderFrame(f * 30 / (window.OUTFPS || 24));

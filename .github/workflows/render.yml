@@ -6,15 +6,15 @@ on:
       job_name:
         description: 'Output MP4 base name'
         required: true
-        default: 'sample_future_hybrid_v2'
+        default: 'ep_underwater_full'
       total_frames:
         description: 'Total frames at 24 fps'
         required: true
-        default: '600'
+        default: '15525'
       duration:
         description: 'Audio/video duration in seconds'
         required: true
-        default: '25.0'
+        default: '646.84'
       lite:
         description: 'Strip point lights (0=keep lights, 1=strip)'
         required: true
@@ -23,10 +23,11 @@ on:
 jobs:
   render-chunks:
     runs-on: ubuntu-latest
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
 
@@ -57,8 +58,8 @@ jobs:
           LOOK: '1'
           OUTFPS: '24'
         run: |
-          TOTAL=${{ inputs.total_frames || '600' }}
-          CHUNKS=6
+          TOTAL=${{ inputs.total_frames || '15525' }}
+          CHUNKS=20
           STEP=$(( (TOTAL + CHUNKS - 1) / CHUNKS ))
           START=$(( ${{ matrix.chunk }} * STEP ))
           END=$(( START + STEP - 1 ))
@@ -71,11 +72,12 @@ jobs:
         with:
           name: frames-chunk-${{ matrix.chunk }}
           path: frames_chunk/*.jpg
-          retention-days: 1
+          retention-days: 2
 
   encode:
     needs: render-chunks
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -95,11 +97,11 @@ jobs:
       - name: Mix audio and encode 1080p MP4
         run: |
           mkdir -p out
-          python3 scripts/encode_gh.py frames_all vo.mp3 "${{ inputs.duration || '25.0' }}" "out/${{ inputs.job_name || 'sample_future_hybrid_v2' }}.mp4"
+          python3 scripts/encode_gh.py frames_all vo.mp3 "${{ inputs.duration || '646.84' }}" "out/${{ inputs.job_name || 'ep_underwater_full' }}.mp4"
 
       - name: Upload finished MP4
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.job_name || 'sample_future_hybrid_v2' }}
+          name: ${{ inputs.job_name || 'ep_underwater_full' }}
           path: out/*.mp4
-          retention-days: 7
+          retention-days: 14

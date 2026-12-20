@@ -18,97 +18,95 @@ subprocess.run(
     [
         "ffmpeg", "-y", "-v", "error", "-i", str(vo_path),
         "-t", f"{duration_s:.3f}",
-        "-af", f"afade=t=out:st={max(0, duration_s - 0.55):.3f}:d=0.55",
+        "-af", f"afade=t=out:st={max(0, duration_s - 0.8):.3f}:d=0.8",
         "-ar", "48000", "-ac", "2", str(vo_wav),
     ],
     check=True,
 )
 
-# Atmospheric underwater mystery + warm lakeside synth bed + splash & sub-drop SFX
+# Full-episode atmospheric aquatic & mystery synth score (chunked low-RAM generation for 10+ min!)
 SR = 48000
 N = int(duration_s * SR)
-t = np.arange(N) / SR
-bed = np.zeros(N, dtype=np.float64)
+bed = np.zeros(N, dtype=np.float32)
 
-# Dreamy aquatic chords shifting into deeper mystery for the underwater house reveal
-chords = [
-    (0.0, 2.6, [196.00, 246.94, 293.66, 392.00]),   # Gmaj7 airy underwater
-    (2.6, 8.4, [164.81, 246.94, 293.66, 369.99]),   # Em9 lakeside tension
-    (8.4, 13.5, [130.81, 196.00, 246.94, 329.63]),  # Cmaj7 poignant flashback
-    (13.5, 18.1, [146.83, 220.00, 261.63, 329.63]), # Dm9 underwater house reveal
-    (18.1, duration_s + 1.0, [110.00, 164.81, 196.00, 246.94]), # Am9 deep mystery
+# Gentle 12-second looping cinematic chord progression across the full episode
+prog = [
+    [196.00, 246.94, 293.66, 392.00],  # Gmaj7 airy underwater
+    [164.81, 246.94, 293.66, 369.99],  # Em9 nostalgic
+    [130.81, 196.00, 246.94, 329.63],  # Cmaj7 heartfelt
+    [146.83, 220.00, 261.63, 329.63],  # Dm9 mystery
 ]
-for s0, s1, freqs in chords:
+seg_s = 12.0
+cur = 0.0
+idx = 0
+while cur < duration_s:
+    s0 = cur
+    s1 = min(duration_s, cur + seg_s)
     i0, i1 = int(s0 * SR), min(N, int(s1 * SR))
-    if i1 <= i0:
-        continue
-    tt = np.arange(i1 - i0) / SR
-    env = np.minimum(1.0, tt / 0.55) * np.minimum(1.0, np.maximum(0.0, (s1 - s0 - tt) / 0.65))
-    shimmer = 1.0 + 0.08 * np.sin(2 * np.pi * 0.45 * tt)
-    sig = sum(np.sin(2 * np.pi * f * tt) + 0.12 * np.sin(4 * np.pi * f * tt) for f in freqs) / len(freqs)
-    bed[i0:i1] += sig * env * shimmer * 0.085
+    if i1 > i0:
+        tt = np.arange(i1 - i0, dtype=np.float32) / SR
+        env = np.minimum(1.0, tt / 1.2) * np.minimum(1.0, np.maximum(0.0, (s1 - s0 - tt) / 1.2))
+        freqs = prog[idx % len(prog)]
+        # Deeper tension during climax (470s - 544s)
+        if 470.0 <= s0 <= 544.0:
+            freqs = [110.00, 164.81, 196.00, 246.94]
+        sig = np.zeros_like(tt)
+        for f in freqs:
+            sig += np.sin(2.0 * np.pi * f * tt) + 0.12 * np.sin(4.0 * np.pi * f * tt)
+        sig /= len(freqs)
+        bed[i0:i1] += sig * env * 0.075
+    cur += seg_s
+    idx += 1
 
-# Deep underwater sub-drops on big story reveals
+# Key story sub-drops (hook, underwater house, vortex climax, Maya breathes)
 for hit_t, f_start, f_end, dur_h, amp in [
     (0.05, 88.0, 42.0, 1.3, 0.18),
-    (13.55, 96.0, 38.0, 1.5, 0.22),
-    (18.20, 108.0, 34.0, 1.8, 0.25),
+    (13.55, 96.0, 38.0, 1.5, 0.20),
+    (266.0, 96.0, 38.0, 1.6, 0.20),
+    (472.5, 112.0, 34.0, 2.0, 0.24),
+    (526.5, 92.0, 44.0, 1.5, 0.18),
 ]:
-    i0 = int(hit_t * SR)
-    ln = min(int(dur_h * SR), N - i0)
-    if ln > 0:
-        tt = np.arange(ln) / SR
-        f_inst = f_start + (f_end - f_start) * (tt / dur_h)
-        bed[i0:i0 + ln] += np.sin(2 * np.pi * np.cumsum(f_inst) / SR) * np.exp(-tt * 2.2) * amp
+    if hit_t < duration_s:
+        i0 = int(hit_t * SR)
+        ln = min(int(dur_h * SR), N - i0)
+        if ln > 0:
+            tt = np.arange(ln, dtype=np.float32) / SR
+            f_inst = f_start + (f_end - f_start) * (tt / dur_h)
+            bed[i0:i0 + ln] += np.sin(2.0 * np.pi * np.cumsum(f_inst) / SR) * np.exp(-tt * 2.2) * amp
 
-# Soft water plunge splash burst at 5.65s (filtered noise + low bubble sweep)
-rng = np.random.default_rng(42)
-sp_i0 = int(5.60 * SR)
-sp_ln = min(int(0.85 * SR), N - sp_i0)
-if sp_ln > 0:
-    tt = np.arange(sp_ln) / SR
-    noise = rng.standard_normal(sp_ln)
-    # Simple moving-average lowpass for underwater splash feel
-    kernel = np.ones(24) / 24.0
-    smooth = np.convolve(noise, kernel, mode="same")
-    env = np.minimum(1.0, tt / 0.04) * np.exp(-tt * 3.8)
-    bed[sp_i0:sp_i0 + sp_ln] += smooth * env * 0.24
+# Master fade in/out
+fi = min(N, int(0.5 * SR))
+fo = min(N, int(1.2 * SR))
+bed[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+bed[N - fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)
 
-# Gentle bubble plops in underwater shots
-for bt, bf in [(0.8, 520.0), (1.7, 680.0), (6.3, 480.0), (7.1, 610.0), (14.4, 440.0), (19.6, 390.0)]:
-    i0 = int(bt * SR)
-    ln = min(int(0.14 * SR), N - i0)
-    if ln > 0:
-        tt = np.arange(ln) / SR
-        f_inst = bf * (1.0 + 1.4 * tt / 0.14)
-        bed[i0:i0 + ln] += np.sin(2 * np.pi * np.cumsum(f_inst) / SR) * np.exp(-tt * 22.0) * 0.07
-
-bed *= np.minimum(1.0, t / 0.4) * np.minimum(1.0, np.maximum(0.0, (duration_s - t) / 0.7))
-bed_i16 = np.clip(bed * 32767, -32767, 32767).astype(np.int16)
-stereo = np.stack([bed_i16, bed_i16], axis=1).reshape(-1)
 bed_wav = work / "bed.wav"
 with wave.open(str(bed_wav), "wb") as wf:
     wf.setnchannels(2)
     wf.setsampwidth(2)
     wf.setframerate(SR)
-    wf.writeframes(stereo.tobytes())
+    chunk_sz = SR * 10
+    for pos in range(0, N, chunk_sz):
+        sl = np.clip(bed[pos:pos + chunk_sz] * 32767.0, -32767, 32767).astype(np.int16)
+        wf.writeframes(np.stack([sl, sl], axis=1).reshape(-1).tobytes())
 
 mix_wav = work / "mix.wav"
 subprocess.run(
     [
         "ffmpeg", "-y", "-v", "error",
         "-i", str(vo_wav), "-i", str(bed_wav),
-        "-filter_complex", "[0:a]volume=1.0[v];[1:a]volume=0.55[m];[v][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]",
+        "-filter_complex", "[0:a]volume=1.0[v];[1:a]volume=0.52[m];[v][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]",
         "-map", "[out]", "-ar", "48000", "-ac", "2", str(mix_wav),
     ],
     check=True,
 )
 
+# Check frame filename pattern (f0000.jpg .. f15524.jpg; 4 digits up to 9999, 5 digits from 10000 -> use glob!)
 subprocess.run(
     [
         "ffmpeg", "-y", "-v", "error",
         "-framerate", str(fps),
-        "-i", str(frames_dir / "f%04d.jpg"),
+        "-i", str(frames_dir / "f%05d.jpg"),
         "-i", str(mix_wav),
         "-vf", "scale=1920:1080:flags=lanczos",
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
