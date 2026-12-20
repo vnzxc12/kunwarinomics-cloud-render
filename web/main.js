@@ -2544,9 +2544,9 @@ function light(name) { if (name === curLight) return; curLight = name; for (cons
     case 'cafe': { const S = interior('resto', 52, 25, 0, 2.2, 1.0, '#ffe8d0', 0.95, 'day'); S.L1.intensity = 10; S.L2.intensity = 8; S.pend.forEach((l) => l.intensity = 1.5); break; }
     case 'resto': { const S = interior('resto', 45, 25, 1, 0.9, 0.45, '#ffb880', 1.0, 'eve'); S.L1.intensity = 7; S.L2.intensity = 6; S.pend.forEach((l) => l.intensity = 4.5); sun.color.set('#ffc890'); break; }
     case 'class': { const S = interior('class', 40, -55, 1, 2.6, 0.95, '#ffe8c8', 0.95, 'day'); S.L1.intensity = 8; break; }
-    case 'p3Lake':  { const S = interior('p3Lake',  40, 120, 0, 1.35, 0.80, '#88e8ff', 0.96, 'day');   sun.color.set('#b8f4ff'); scene.fog = new THREE.FogExp2('#125c78', 0.055); S.warmL.intensity = 4.6; S.coolL.intensity = 3.4; break; }
-    case 'p3Dock':  { const S = interior('p3Dock',  42, -35, 1, 2.25, 0.85, '#ffe0a8', 0.96, 'day');   sun.color.set('#ffd492'); scene.fog = new THREE.FogExp2('#d8c49e', 0.018); S.warmL.intensity = 4.6; S.coolL.intensity = 2.4; break; }
-    case 'p3House': { const S = interior('p3House', 36, 115, 0, 1.05, 0.62, '#62b4dc', 0.96, 'night'); sun.color.set('#78c0e4'); scene.fog = new THREE.FogExp2('#082e44', 0.072); S.warmL.intensity = 5.8; S.coolL.intensity = 3.4; break; }
+    case 'sbLake':  { const S = interior('sbLake',  40, 120, 0, 1.35, 0.80, '#88e8ff', 0.96, 'day');   sun.color.set('#b8f4ff'); scene.fog = new THREE.FogExp2('#125478', 0.052); S.warmL.intensity = 4.6; S.coolL.intensity = 3.2; break; }
+    case 'sbDock':  { const S = interior('sbDock',  42, -35, 1, 2.30, 0.86, '#ffe0a8', 0.96, 'day');   sun.color.set('#ffd48c'); scene.fog = new THREE.FogExp2('#d8c4a6', 0.015); S.warmL.intensity = 4.8; S.coolL.intensity = 2.6; break; }
+    case 'sbHouse': { const S = interior('sbHouse', 36, 115, 0, 1.05, 0.64, '#6c7cc8', 0.96, 'night'); sun.color.set('#7a8cd6'); scene.fog = new THREE.FogExp2('#0c1e40', 0.068); S.warmL.intensity = 6.4; S.coolL.intensity = 3.4; break; }
   }
 }
 
@@ -6052,421 +6052,537 @@ for (const k in C9) if (!C9[k].root.parent) scene.add(C9[k].root);
 for (const k in C9) C9[k].root.visible = false;
 P9.bruises = P9.addBruises(C9.lornaR); P9.lany = [P9.lanyard(C9.cc1), P9.lanyard(C9.cc2, '#c8302a'), P9.lanyard(C9.cc3)];
 
-// ================= 100% PURE 3D THREE.JS HIGH-DETAIL SETS (ZERO AI IMAGES) =================
-const P3_LAKE  = 7200;
-const P3_DOCK  = 7400;
-const P3_HOUSE = 7600;
-const P3 = {};
+// ================= KUNWARINOMICS INKED-STORYBOOK 3D KIT (PERMANENT ENGINE UPGRADE) =================
+// Inspired by stylized 2.5D/3D comic-storybook animation:
+// 1) Hand-inked cartoon procedural textures (wood grain, brick/mortar, cobble, sand, water, yero)
+// 2) Crisp thin dark-brown ink edge lines on 3D architecture & chunky props (line-weight hierarchy)
+// 3) Warm-vs-cool storybook lighting (golden/amber key vs violet/indigo/teal shadow fill)
+// 4) Soft grounded contact shadows beneath characters & props
+
+const SB3D = (() => {
+  const INK_COL = '#23160f';
+  const edgeMat = new THREE.LineBasicMaterial({ color: INK_COL, transparent: true, opacity: 0.78 });
+
+  const mkCanvasTex = (w, h, fn, rx = 1, ry = 1) => {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    fn(cv.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    return t;
+  };
+
+  // --- 1. Inked Honey/Chestnut Wood Plank Texture ---
+  const woodPlank = (rx = 2, ry = 2, palette = ['#b67e48', '#a36c3a', '#c58d55', '#925e31']) =>
+    mkCanvasTex(512, 512, (g, w, h) => {
+      const rows = 8, rh = h / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh;
+        g.fillStyle = palette[r % palette.length];
+        g.fillRect(0, y, w, rh);
+        // Subtle top highlight + bottom shading per plank
+        g.fillStyle = 'rgba(255,236,200,0.16)'; g.fillRect(0, y + 2, w, 6);
+        g.fillStyle = 'rgba(38,20,10,0.18)'; g.fillRect(0, y + rh - 8, w, 6);
+        // Stylized curved ink wood-grain lines
+        g.strokeStyle = 'rgba(42,24,12,0.34)'; g.lineWidth = 2.2;
+        for (let k = 0; k < 3; k++) {
+          const gy = y + 14 + k * 16;
+          g.beginPath();
+          for (let x = 0; x <= w; x += 32) {
+            const yy = gy + Math.sin(x * 0.018 + r * 1.7 + k * 2.1) * 4.5;
+            if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+          }
+          g.stroke();
+        }
+        // Plank joint + nail dots
+        const jx = ((r * 173 + 90) % (w - 80)) + 40;
+        g.strokeStyle = INK_COL; g.lineWidth = 3.5;
+        g.beginPath(); g.moveTo(jx, y); g.lineTo(jx, y + rh); g.stroke();
+        g.fillStyle = INK_COL;
+        for (const nx of [jx - 14, jx + 14]) {
+          g.beginPath(); g.arc(nx, y + 16, 3.2, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(nx, y + rh - 16, 3.2, 0, Math.PI * 2); g.fill();
+        }
+        // Crisp dark-brown plank seam
+        g.fillStyle = INK_COL; g.fillRect(0, y + rh - 3, w, 3);
+      }
+    }, rx, ry);
+
+  // --- 2. Inked Storybook Brick / Stone Wall Texture ---
+  const brick = (rx = 2, ry = 2, cols = ['#c46942', '#b35a38', '#cf7a4e', '#9c4c34', '#bd6c46']) =>
+    mkCanvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#3c2a22'; g.fillRect(0, 0, w, h);
+      const rows = 8, bw = 128, bh = h / rows;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (bw / 2);
+        for (let c = -1; c <= w / bw + 1; c++) {
+          const x = c * bw + off, y = r * bh;
+          g.fillStyle = cols[Math.abs(r * 5 + c * 3) % cols.length];
+          g.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+          g.fillStyle = 'rgba(255,228,195,0.16)'; g.fillRect(x + 5, y + 5, bw - 10, 6);
+          g.fillStyle = 'rgba(30,14,10,0.20)'; g.fillRect(x + 5, y + bh - 10, bw - 10, 6);
+          g.strokeStyle = INK_COL; g.lineWidth = 3;
+          g.strokeRect(x + 2, y + 2, bw - 4, bh - 4);
+        }
+      }
+    }, rx, ry);
+
+  // --- 3. Inked Stylized Underwater Sand & Pebble Bed ---
+  const sandBed = (rx = 4, ry = 4, base = '#5896a2') =>
+    mkCanvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      for (let r = 0; r < 10; r++) {
+        const y = r * 52 + 20;
+        g.strokeStyle = 'rgba(180,242,248,0.28)'; g.lineWidth = 5;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 24) {
+          const yy = y + Math.sin(x * 0.024 + r * 1.3) * 9;
+          if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+        }
+        g.stroke();
+        g.strokeStyle = 'rgba(18,48,64,0.32)'; g.lineWidth = 2.5;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 24) {
+          const yy = y + 6 + Math.sin(x * 0.024 + r * 1.3) * 9;
+          if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+        }
+        g.stroke();
+      }
+      // Inked river pebbles
+      for (let i = 0; i < 28; i++) {
+        const px = (i * 97 + 31) % w, py = (i * 151 + 19) % h;
+        const rxp = 8 + (i % 5) * 3, ryp = 5 + (i % 3) * 2;
+        g.fillStyle = i % 2 ? '#427684' : '#6ca8b0';
+        g.beginPath(); g.ellipse(px, py, rxp, ryp, (i % 4) * 0.4, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(20,40,52,0.65)'; g.lineWidth = 2; g.stroke();
+      }
+    }, rx, ry);
+
+  // --- 4. Inked Stylized Water Surface ---
+  const water = (rx = 6, ry = 6) =>
+    mkCanvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#2d8ea8'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 36; i++) {
+        const x = (i * 89) % w, y = (i * 53) % h;
+        g.fillStyle = i % 3 === 0 ? 'rgba(195,248,255,0.42)' : 'rgba(20,82,108,0.34)';
+        g.beginPath(); g.ellipse(x, y, 36 + (i % 24), 5, 0, 0, Math.PI * 2); g.fill();
+        if (i % 3 === 0) {
+          g.strokeStyle = 'rgba(24,62,82,0.35)'; g.lineWidth = 1.8; g.stroke();
+        }
+      }
+    }, rx, ry);
+
+  // --- 5. Inked Corrugated Metal Roof (Yero) ---
+  const yero = (rx = 3, ry = 2) =>
+    mkCanvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#5a7384'; g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 24) {
+        g.fillStyle = 'rgba(200,230,245,0.22)'; g.fillRect(x, 0, 8, h);
+        g.fillStyle = 'rgba(24,38,52,0.32)'; g.fillRect(x + 12, 0, 9, h);
+        g.fillStyle = INK_COL; g.fillRect(x + 22, 0, 2, h);
+      }
+      for (let i = 0; i < 16; i++) {
+        g.fillStyle = 'rgba(165,86,42,0.28)';
+        g.fillRect((i * 43) % w, (i * 67) % h, 22, 14);
+      }
+    }, rx, ry);
+
+  // --- Soft Grounded Contact Shadow Disc Texture ---
+  const shadowTex = mkCanvasTex(128, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(18, 12, 24, 0.58)');
+    gr.addColorStop(0.6, 'rgba(18, 12, 24, 0.28)');
+    gr.addColorStop(1, 'rgba(18, 12, 24, 0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }, 1, 1);
+  shadowTex.wrapS = shadowTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  const contactShadow = (parent, x, y, z, r = 0.42) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+    );
+    m.position.set(x, y, z);
+    m.userData.noOutline = true; m.userData.noAO = true;
+    parent.add(m);
+    return m;
+  };
+
+  // --- Inked 3D Mesh Builder (adds crisp thin storybook ink edges!) ---
+  const inkPut = (geo, mat, x, y, z, par, thresh = 24) => {
+    const m = put(geo, mat, x, y, z, par);
+    m.userData.noOutline = true; // Use crisp thin EdgesGeometry instead of thick character outline!
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, thresh), edgeMat);
+    edges.userData.noOutline = true; edges.userData.noAO = true;
+    m.add(edges);
+    return m;
+  };
+
+  // --- Storybook Gradient Sky/Mood Dome ---
+  const skyDome = (stops) => {
+    const t = mkCanvasTex(64, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      for (const [p, c] of stops) gr.addColorStop(p, c);
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }, 1, 1);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(26, 32, 20),
+      new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false })
+    );
+    m.userData.noOutline = true; m.userData.noAO = true;
+    return m;
+  };
+
+  // --- Chunky Storybook Props (Crates, Barrels, Ceramic Jars, Glowing Lantern) ---
+  const crate = (par, x, y, z, sz = 0.52, woodMat) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); par.add(g);
+    inkPut(new RoundedBoxGeometry(sz, sz, sz, 2, 0.015), woodMat, 0, sz / 2, 0, g, 28);
+    // Diagonal brace strips
+    const brM = std({ color: '#784e2c', roughness: 0.9 });
+    inkPut(box(sz * 1.04, 0.055, sz * 1.04), brM, 0, sz - 0.03, 0, g, 30);
+    inkPut(box(sz * 1.04, 0.055, sz * 1.04), brM, 0, 0.03, 0, g, 30);
+    contactShadow(g, 0, 0.008, 0, sz * 0.72);
+    return g;
+  };
+
+  const barrel = (par, x, y, z, r = 0.26, h = 0.62, woodMat) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); par.add(g);
+    const bGeo = new THREE.CylinderGeometry(r * 0.88, r * 0.92, h, 14);
+    inkPut(bGeo, woodMat, 0, h / 2, 0, g, 32);
+    const ironM = std({ color: '#383d46', roughness: 0.75 });
+    for (const hy of [h * 0.22, h * 0.78]) {
+      inkPut(new THREE.TorusGeometry(r * 0.92, 0.016, 6, 16).rotateX(Math.PI / 2), ironM, 0, hy, 0, g, 45);
+    }
+    contactShadow(g, 0, 0.008, 0, r * 1.45);
+    return g;
+  };
+
+  const jar = (par, x, y, z, col = '#d46a44', sc = 1) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(sc); par.add(g);
+    const jm = std({ color: col, roughness: 0.72 });
+    inkPut(new THREE.SphereGeometry(0.11, 12, 10), jm, 0, 0.11, 0, g, 42);
+    inkPut(new THREE.CylinderGeometry(0.055, 0.07, 0.09, 10), jm, 0, 0.22, 0, g, 35);
+    inkPut(new THREE.TorusGeometry(0.058, 0.014, 6, 12).rotateX(Math.PI / 2), jm, 0, 0.26, 0, g, 45);
+    return g;
+  };
+
+  const lantern = (par, x, y, z, glowCol = '#ffbe55') => {
+    const g = new THREE.Group(); g.position.set(x, y, z); par.add(g);
+    const ironM = std({ color: '#2c3038', roughness: 0.78 });
+    inkPut(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), ironM, 0, 0.28, 0, g, 35);
+    inkPut(new THREE.ConeGeometry(0.14, 0.10, 8), ironM, 0, 0.12, 0, g, 30);
+    const glass = put(new THREE.CylinderGeometry(0.085, 0.095, 0.20, 8), new THREE.MeshBasicMaterial({ color: glowCol }), 0, -0.02, 0, g, false);
+    glass.userData.noOutline = true; glass.userData.noAO = true;
+    inkPut(new THREE.CylinderGeometry(0.10, 0.08, 0.04, 8), ironM, 0, -0.14, 0, g, 30);
+    // Soft warm halo glow disc behind lantern
+    const halo = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 1.1),
+      new THREE.MeshBasicMaterial({ color: glowCol, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })
+    );
+    halo.position.set(0, -0.02, -0.04); halo.userData.noOutline = true; halo.userData.noAO = true;
+    g.add(halo);
+    return g;
+  };
+
+  return {
+    INK_COL,
+    tex: { woodPlank, brick, sandBed, water, yero },
+    contactShadow,
+    inkPut,
+    skyDome,
+    crate,
+    barrel,
+    jar,
+    lantern,
+  };
+})();
+
+// ================= INKED-STORYBOOK 3D STAGES (USING PERMANENT SB KIT) =================
+const SB_LAKE  = 7200;
+const SB_DOCK  = 7400;
+const SB_HOUSE = 7600;
+const SBUW = {};
 window.BG_READY = true;
 
-// --- Procedural High-Detail Canvas Textures ---
-const mkTexP3 = (w, h, fn, repX = 1, repY = 1) => {
-  const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  fn(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(repX, repY);
-  return t;
-};
+const woodHoneyM = std({ map: SB3D.tex.woodPlank(2, 2), roughness: 0.86, metalness: 0.0 });
+const woodDarkM  = std({ map: SB3D.tex.woodPlank(2, 2, ['#7b502e', '#694324', '#865834', '#5c3a1f']), roughness: 0.88, metalness: 0.0 });
+const brickWarmM = std({ map: SB3D.tex.brick(2, 2), roughness: 0.90, metalness: 0.0 });
+const sandBedM   = std({ map: SB3D.tex.sandBed(4, 4, '#5694a0'), roughness: 0.92, metalness: 0.0 });
+const sandDeepM  = std({ map: SB3D.tex.sandBed(4, 4, '#36586e'), roughness: 0.94, metalness: 0.0 });
+const waterTexSB = SB3D.tex.water(7, 7);
+const waterSurfM = std({ map: waterTexSB, roughness: 0.35, metalness: 0.08 });
+const yeroRoofM  = std({ map: SB3D.tex.yero(3, 2), roughness: 0.80, metalness: 0.1 });
 
-// Gradient sky/underwater dome texture
-const mkDomeP3 = (stops) => {
-  const t = mkTexP3(64, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    for (const [p, c] of stops) gr.addColorStop(p, c);
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  });
-  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  const m = new THREE.Mesh(
-    new THREE.SphereGeometry(24, 32, 20),
-    new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false })
-  );
-  m.userData.noOutline = true;
-  m.userData.noAO = true;
-  return m;
-};
-
-// Rippled sandy lakebed texture
-const sandTexP3 = mkTexP3(256, 256, (g, w, h) => {
-  g.fillStyle = '#5c8484'; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 8) {
-    g.fillStyle = y % 16 === 0 ? 'rgba(130,195,198,0.22)' : 'rgba(28,58,68,0.20)';
-    g.beginPath();
-    for (let x = 0; x <= w; x += 16) {
-      const yy = y + Math.sin(x * 0.05 + y * 0.1) * 3.5;
-      if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
-    }
-    g.lineTo(w, y + 6); g.lineTo(0, y + 6); g.closePath(); g.fill();
-  }
-  for (let i = 0; i < 650; i++) {
-    g.fillStyle = i % 2 ? 'rgba(210,240,235,0.12)' : 'rgba(18,40,48,0.16)';
-    g.fillRect((i * 73) % w, (i * 137) % h, 2, 2);
-  }
-}, 5, 5);
-
-// Shimmering lake water surface texture
-const waterTexP3 = mkTexP3(256, 256, (g, w, h) => {
-  g.fillStyle = '#2e8da0'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 60; i++) {
-    const x = (i * 53) % w, y = (i * 29) % h;
-    g.fillStyle = i % 3 === 0 ? 'rgba(195,245,255,0.28)' : 'rgba(18,78,96,0.24)';
-    g.beginPath();
-    g.ellipse(x, y, 24 + (i % 16), 3.5, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-}, 8, 8);
-
-// Weathered wood plank texture
-const woodTexP3 = mkTexP3(256, 256, (g, w, h) => {
-  g.fillStyle = '#8b6340'; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 32) {
-    g.fillStyle = y % 64 === 0 ? 'rgba(60,36,18,0.16)' : 'rgba(215,175,128,0.12)';
-    g.fillRect(0, y, w, 30);
-    g.fillStyle = 'rgba(32,18,8,0.45)';
-    g.fillRect(0, y + 30, w, 2);
-  }
-  for (let i = 0; i < 180; i++) {
-    g.fillStyle = i % 2 ? 'rgba(48,28,12,0.14)' : 'rgba(230,192,145,0.10)';
-    g.fillRect((i * 41) % w, (i * 19) % h, 38 + (i % 40), 2);
-  }
-}, 2, 2);
-
-// Corrugated galvanized metal roof texture (yero)
-const yeroTexP3 = mkTexP3(128, 128, (g, w, h) => {
-  g.fillStyle = '#526874'; g.fillRect(0, 0, w, h);
-  for (let x = 0; x < w; x += 12) {
-    g.fillStyle = 'rgba(190,220,235,0.22)'; g.fillRect(x, 0, 4, h);
-    g.fillStyle = 'rgba(22,34,42,0.34)'; g.fillRect(x + 6, 0, 5, h);
-  }
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = 'rgba(135,76,42,0.22)';
-    g.fillRect((i * 31) % w, (i * 47) % h, 14, 9);
-  }
-}, 3, 2);
-
-// Helper: undulating 3D terrain plane
-const mkBedP3 = (mat, size = 26, amp = 0.22) => {
-  const geo = new THREE.PlaneGeometry(size, size, 32, 32);
+const mkBedSB = (mat, size = 26, amp = 0.24) => {
+  const geo = new THREE.PlaneGeometry(size, size, 28, 28);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const r = Math.hypot(x, z);
-    // Keep center walking area nearly level so characters' feet stay grounded cleanly
-    const flat = Math.min(1, Math.max(0, (r - 1.8) / 3.2));
-    const h = (Math.sin(x * 0.55) * Math.cos(z * 0.48) * amp + Math.sin(x * 1.1 + z * 0.9) * amp * 0.35) * flat;
-    pos.setY(i, h);
+    const flat = Math.min(1, Math.max(0, (r - 1.9) / 3.0));
+    pos.setY(i, (Math.sin(x * 0.52) * Math.cos(z * 0.45) * amp + Math.sin(x * 1.1 + z * 0.8) * amp * 0.3) * flat);
   }
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, mat);
-  m.receiveShadow = true;
-  m.userData.noOutline = true;
+  m.receiveShadow = true; m.userData.noOutline = true;
   return m;
 };
 
-// Helper: mossy 3D river rock
-const mkRockP3 = (G, x, y, z, sx, sy, sz, col = '#4a6462', rotY = 0) => {
-  const m = new THREE.Mesh(
-    new THREE.DodecahedronGeometry(0.5, 1),
-    std({ color: col, roughness: 0.92, metalness: 0.0 })
-  );
-  m.position.set(x, y, z);
-  m.scale.set(sx, sy, sz);
-  m.rotation.set(0.2, rotY, 0.15);
-  m.castShadow = true; m.receiveShadow = true;
-  G.add(m);
-  return m;
-};
-
-// Helper: swaying 3D underwater kelp cluster
-P3.kelps = [];
-const mkKelpP3 = (G, x, z, h = 1.4, col = '#2a785e', ph = 0) => {
-  const kG = new THREE.Group();
-  kG.position.set(x, -0.05, z);
-  const mat = std({ color: col, roughness: 0.85, side: THREE.DoubleSide });
+SBUW.kelps = [];
+const mkKelpSB = (G, x, z, h = 1.4, col = '#2a8468', ph = 0) => {
+  const kG = new THREE.Group(); kG.position.set(x, -0.04, z);
+  const mat = std({ color: col, roughness: 0.86, side: THREE.DoubleSide });
   for (let i = 0; i < 3; i++) {
-    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.08, h * (0.75 + i * 0.18), 5), mat);
-    blade.scale.set(1.0, 1.0, 0.25);
-    blade.position.set((i - 1) * 0.08, h * 0.42, (i % 2 ? 0.04 : -0.04));
+    const blade = SB3D.inkPut(new THREE.ConeGeometry(0.085, h * (0.76 + i * 0.18), 5), mat, (i - 1) * 0.085, h * 0.42, (i % 2 ? 0.04 : -0.04), kG, 28);
+    blade.scale.set(1.0, 1.0, 0.28);
     blade.rotation.z = (i - 1) * 0.14;
-    blade.userData.noOutline = true;
-    kG.add(blade);
   }
   G.add(kG);
-  P3.kelps.push({ g: kG, ph });
+  SBUW.kelps.push({ g: kG, ph });
 };
 
-// Helper: 3D tropical palm / provincial tree
-const mkTreeP3 = (G, x, z, h = 3.2, isPalm = false) => {
-  const tG = new THREE.Group();
-  tG.position.set(x, 0, z);
-  const barkM = std({ color: '#6b4c32', roughness: 0.92 });
-  const leafM = std({ color: '#3b7c42', roughness: 0.84 });
-  const leafLt = std({ color: '#569c4e', roughness: 0.82 });
+const mkRockSB = (G, x, y, z, sx, sy, sz, col = '#4a6e74', ry = 0) => {
+  const m = SB3D.inkPut(new THREE.DodecahedronGeometry(0.5, 1), std({ color: col, roughness: 0.90 }), x, y, z, G, 28);
+  m.scale.set(sx, sy, sz); m.rotation.set(0.18, ry, 0.12);
+  SB3D.contactShadow(G, x, 0.008, z, Math.max(sx, sz) * 0.55);
+  return m;
+};
+
+const mkTreeSB = (G, x, z, h = 3.2, isPalm = false) => {
+  const tG = new THREE.Group(); tG.position.set(x, 0, z);
+  const barkM = std({ color: '#785032', roughness: 0.90 });
+  const leaf1 = std({ color: '#3e8c48', roughness: 0.84 });
+  const leaf2 = std({ color: '#5eb054', roughness: 0.82 });
   if (isPalm) {
-    put(new THREE.CylinderGeometry(0.11, 0.18, h, 8), barkM, 0, h / 2, 0, tG).rotation.z = 0.08;
+    SB3D.inkPut(new THREE.CylinderGeometry(0.11, 0.19, h, 8), barkM, 0, h / 2, 0, tG, 32).rotation.z = 0.08;
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
-      const fr = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.55, 5), i % 2 ? leafM : leafLt);
-      fr.scale.set(1.0, 1.0, 0.18);
-      fr.position.set(Math.cos(a) * 0.65 - 0.12, h - 0.08, Math.sin(a) * 0.65);
+      const fr = SB3D.inkPut(new THREE.ConeGeometry(0.30, 1.60, 5), i % 2 ? leaf1 : leaf2, Math.cos(a) * 0.65 - 0.12, h - 0.08, Math.sin(a) * 0.65, tG, 28);
+      fr.scale.set(1.0, 1.0, 0.2);
       fr.rotation.set(Math.sin(a) * 1.15, -a, -Math.cos(a) * 1.15);
-      tG.add(fr);
     }
   } else {
-    put(new THREE.CylinderGeometry(0.16, 0.24, h * 0.55, 8), barkM, 0, h * 0.27, 0, tG);
+    SB3D.inkPut(new THREE.CylinderGeometry(0.16, 0.25, h * 0.55, 8), barkM, 0, h * 0.27, 0, tG, 32);
     for (const [cx, cy, cz, r, m] of [
-      [0, h * 0.72, 0, 1.15, leafM],
-      [-0.65, h * 0.62, 0.25, 0.85, leafLt],
-      [0.65, h * 0.65, -0.2, 0.88, leafM],
-      [0.1, h * 0.95, 0.15, 0.75, leafLt],
-    ]) {
-      put(new THREE.DodecahedronGeometry(r, 1), m, cx, cy, cz, tG);
-    }
+      [0, h * 0.72, 0, 1.15, leaf1], [-0.65, h * 0.62, 0.25, 0.85, leaf2],
+      [0.65, h * 0.65, -0.2, 0.88, leaf1], [0.1, h * 0.95, 0.15, 0.75, leaf2],
+    ]) SB3D.inkPut(new THREE.DodecahedronGeometry(r, 1), m, cx, cy, cz, tG, 30);
   }
   G.add(tG);
 };
 
 // =========================================================================
-// STAGE 1: PURE 3D SUNLIT UNDERWATER LAKEBED (p3Lake)
+// STAGE 1: INKED-STORYBOOK UNDERWATER LAKEBED (sbLake)
 // =========================================================================
 {
-  const G = new THREE.Group(); G.position.set(P3_LAKE, 0, 0); scene.add(G);
-  G.add(mkDomeP3([[0, '#9cf4ff'], [0.32, '#2aa8c8'], [0.62, '#105875'], [1.0, '#072a3e']]));
-  G.add(mkBedP3(std({ map: sandTexP3, color: '#8ab8b8', roughness: 0.92 }), 28, 0.32));
+  const G = new THREE.Group(); G.position.set(SB_LAKE, 0, 0); scene.add(G);
+  G.add(SB3D.skyDome([[0, '#8ef4ff'], [0.32, '#289ec4'], [0.64, '#144c74'], [1.0, '#0a2444']]));
+  G.add(mkBedSB(sandBedM, 28, 0.28));
 
-  // Overhead shimmering water surface ceiling
   const surf = new THREE.Mesh(
     new THREE.PlaneGeometry(26, 26).rotateX(Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: waterTexP3, color: '#9ef4ff', transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ map: waterTexSB, color: '#9ef6ff', transparent: true, opacity: 0.40, side: THREE.DoubleSide })
   );
-  surf.position.set(0, 4.4, 0); surf.userData.noOutline = true; surf.userData.noAO = true;
-  G.add(surf);
+  surf.position.set(0, 4.4, 0); surf.userData.noOutline = true; surf.userData.noAO = true; G.add(surf);
 
-  // Volumetric 3D sunlit god-ray cones
-  const rayM = new THREE.MeshBasicMaterial({ color: '#b4f8ff', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide });
+  const rayM = new THREE.MeshBasicMaterial({ color: '#c4faff', transparent: true, opacity: 0.10, depthWrite: false, side: THREE.DoubleSide });
   for (const [rx, rz, rad] of [[-2.4, -2.2, 0.95], [0.2, -2.8, 1.15], [2.5, -1.9, 0.85], [-1.1, -4.2, 1.2], [1.6, -4.5, 1.05]]) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, 5.4, 12, 1, true), rayM);
-    cone.position.set(rx, 2.2, rz);
-    cone.rotation.z = -0.18;
-    cone.userData.noOutline = true; cone.userData.noAO = true;
-    G.add(cone);
+    cone.position.set(rx, 2.2, rz); cone.rotation.z = -0.18;
+    cone.userData.noOutline = true; cone.userData.noAO = true; G.add(cone);
   }
 
-  // Mossy boulders & river rocks
   for (const [x, y, z, sx, sy, sz, c, ry] of [
-    [-2.8, 0.18, -1.8, 1.4, 0.75, 1.1, '#3d5e60', 0.4],
-    [2.6, 0.22, -2.1, 1.6, 0.85, 1.2, '#446868', 1.2],
-    [-1.9, 0.10, -3.6, 2.2, 1.1, 1.5, '#2b4a52', 0.8],
-    [1.8, 0.15, -4.2, 2.5, 1.25, 1.6, '#26444c', 2.1],
-    [-3.6, 0.12, 0.2, 1.1, 0.55, 0.9, '#4c6d6a', 0.3],
-    [3.2, 0.12, 0.4, 1.0, 0.52, 0.85, '#466866', 1.7],
-    [-0.9, 0.05, -2.3, 0.55, 0.32, 0.48, '#537674', 0.9],
-    [1.2, 0.05, -1.9, 0.62, 0.36, 0.52, '#4c706e', 2.4],
-  ]) mkRockP3(G, x, y, z, sx, sy, sz, c, ry);
+    [-2.7, 0.18, -1.7, 1.35, 0.72, 1.05, '#466f78', 0.4],
+    [2.5,  0.22, -2.0, 1.55, 0.82, 1.15, '#4c7680', 1.2],
+    [-1.8, 0.12, -3.5, 2.1,  1.05, 1.45, '#34586a', 0.8],
+    [1.8,  0.15, -4.1, 2.3,  1.20, 1.55, '#2e4e62', 2.1],
+    [-0.9, 0.06, -2.2, 0.55, 0.32, 0.48, '#5a848c', 0.9],
+    [1.2,  0.06, -1.9, 0.62, 0.36, 0.52, '#527c84', 2.4],
+  ]) mkRockSB(G, x, y, z, sx, sy, sz, c, ry);
 
-  // Swaying 3D kelp forest framing left/right/back
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * Math.PI * 1.4 - Math.PI * 0.7;
-    const rad = 2.4 + (i % 4) * 1.15;
-    mkKelpP3(G, Math.sin(a) * rad * 1.25, -Math.cos(a) * rad - 0.8, 1.1 + (i % 5) * 0.32, i % 2 ? '#236e58' : '#2e8868', i * 0.9);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 1.4 - Math.PI * 0.7, rad = 2.3 + (i % 4) * 1.1;
+    mkKelpSB(G, Math.sin(a) * rad * 1.25, -Math.cos(a) * rad - 0.8, 1.15 + (i % 5) * 0.3, i % 2 ? '#247864' : '#329674', i * 0.9);
   }
 
-  const warmL = plight(G, 1.2, 3.4, 1.4, '#aaf4ff', 4.6, 16);
-  const coolL = plight(G, -2.2, 2.0, 1.0, '#30a4cc', 3.4, 16);
-  SETS.p3Lake = { g: G, ox: P3_LAKE, warmL, coolL, surf, sky: () => {} };
+  // Grounded contact shadow under Nico
+  SBUW.lakeShadow = SB3D.contactShadow(G, 0, 0.012, 0, 0.46);
+  const warmL = plight(G, 1.4, 3.4, 1.5, '#b8f6ff', 4.6, 16);
+  const coolL = plight(G, -2.2, 2.0, 1.0, '#4668c8', 3.2, 16);
+  SETS.sbLake = { g: G, ox: SB_LAKE, warmL, coolL, sky: () => {} };
   G.visible = false;
 }
 
 // =========================================================================
-// STAGE 2: PURE 3D GOLDEN PROVINCIAL LAKESIDE DOCK (p3Dock)
+// STAGE 2: INKED-STORYBOOK LAKESIDE DOCK (sbDock — Cobalt Sky + Honey Wood + Crates/Barrels!)
 // =========================================================================
 {
-  const G = new THREE.Group(); G.position.set(P3_DOCK, 0, 0); scene.add(G);
-  G.add(mkDomeP3([[0, '#4a98d4'], [0.36, '#8ac6e4'], [0.54, '#f6d298'], [0.70, '#e8a86a'], [1.0, '#2a6b7a']]));
+  const G = new THREE.Group(); G.position.set(SB_DOCK, 0, 0); scene.add(G);
+  // Vivid cobalt-blue-to-golden storybook sky (like @RyukityTales daytime exterior!)
+  G.add(SB3D.skyDome([[0, '#2a72cc'], [0.34, '#5fa8e6'], [0.54, '#f8d898'], [0.68, '#efa45e'], [1.0, '#266c84']]));
 
-  // Glowing afternoon sun disc in the background sky
-  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff3c4', fog: false }));
-  sunDisc.position.set(-7.5, 5.2, -16.5); sunDisc.userData.noOutline = true; sunDisc.userData.noAO = true;
-  G.add(sunDisc);
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff5c8', fog: false }));
+  sunDisc.position.set(-7.5, 5.2, -16.5); sunDisc.userData.noOutline = true; sunDisc.userData.noAO = true; G.add(sunDisc);
 
-  // Expansive shimmering 3D lake water surface at y = -0.32
-  const lakeW = new THREE.Mesh(
-    new THREE.PlaneGeometry(42, 34).rotateX(-Math.PI / 2),
-    std({ map: waterTexP3, color: '#45a8b8', roughness: 0.25, metalness: 0.12 })
-  );
-  lakeW.position.set(-3.0, -0.32, -4.0);
-  lakeW.receiveShadow = true; lakeW.userData.noOutline = true;
-  G.add(lakeW);
+  const lakeW = new THREE.Mesh(new THREE.PlaneGeometry(42, 34).rotateX(-Math.PI / 2), waterSurfM);
+  lakeW.position.set(-3.0, -0.32, -4.0); lakeW.receiveShadow = true; lakeW.userData.noOutline = true; G.add(lakeW);
 
-  // Layered distant provincial mountains / hills across the lake
-  const hillM1 = std({ color: '#4c7a62', roughness: 0.95 });
-  const hillM2 = std({ color: '#648e78', roughness: 0.95 });
+  // Soft stylized distant hills
+  const hill1 = std({ color: '#4c7c66', roughness: 0.94 }), hill2 = std({ color: '#648e86', roughness: 0.94 });
   for (const [hx, hy, hz, sx, sy, sz, m] of [
-    [-9.0, -0.5, -14.0, 7.5, 3.6, 4.0, hillM2],
-    [-1.5, -0.5, -15.5, 9.0, 4.4, 4.2, hillM2],
-    [6.5,  -0.5, -13.5, 7.2, 3.4, 3.8, hillM1],
-    [-4.5, -0.5, -11.5, 5.5, 2.2, 3.2, hillM1],
+    [-9.0, -0.5, -14.0, 7.5, 3.6, 4.0, hill2], [-1.5, -0.5, -15.5, 9.0, 4.4, 4.2, hill2],
+    [6.5,  -0.5, -13.5, 7.2, 3.4, 3.8, hill1], [-4.5, -0.5, -11.5, 5.5, 2.2, 3.2, hill1],
   ]) {
     const hm = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 7), m);
-    hm.position.set(hx, hy + sy * 0.4, hz); hm.scale.set(sx, sy, sz);
-    hm.userData.noOutline = true;
-    G.add(hm);
+    hm.position.set(hx, hy + sy * 0.4, hz); hm.scale.set(sx, sy, sz); hm.userData.noOutline = true; G.add(hm);
   }
 
-  // Grassy shoreline bank on the RIGHT side (x > 1.7)
-  const grassM = std({ color: '#4e8442', roughness: 0.94 });
-  const bank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 0.9, 14), grassM);
-  bank.position.set(4.8, -0.25, -0.8); bank.scale.set(1.1, 1.0, 2.4);
-  bank.receiveShadow = true; bank.userData.noOutline = true;
-  G.add(bank);
+  // Grassy shoreline bank on right
+  const bank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 0.9, 14), std({ color: '#4f8c44', roughness: 0.92 }));
+  bank.position.set(4.8, -0.25, -0.8); bank.scale.set(1.1, 1.0, 2.4); bank.receiveShadow = true; bank.userData.noOutline = true; G.add(bank);
 
-  // Real 3D Weathered Wooden Dock (runs from right shore x = +2.4 out to left lake edge x = -0.75!)
-  const plankM = std({ map: woodTexP3, color: '#a87c52', roughness: 0.86 });
-  const postM  = std({ map: woodTexP3, color: '#6b492c', roughness: 0.90 });
-  const dockG = new THREE.Group();
-  G.add(dockG);
-
-  // Individual wooden planks with tiny gaps + subtle height variation (top surface at y = 0.0!)
+  // Inked Honey-Wood Dock Planks (top at y = 0.0)
+  const dockG = new THREE.Group(); G.add(dockG);
   for (let i = 0; i < 16; i++) {
     const px = -0.68 + i * 0.21;
-    const pl = put(new RoundedBoxGeometry(0.185, 0.06, 1.95, 2, 0.01), plankM, px, -0.03 + (i % 2) * 0.004, -0.1, dockG);
+    const pl = SB3D.inkPut(new RoundedBoxGeometry(0.188, 0.06, 1.98, 2, 0.01), i % 3 === 0 ? woodDarkM : woodHoneyM, px, -0.03 + (i % 2) * 0.004, -0.1, dockG, 28);
     pl.receiveShadow = true;
   }
-  // Support stringer beams underneath planks
-  put(box(3.35, 0.12, 0.14), postM, 0.92, -0.12, -0.82, dockG);
-  put(box(3.35, 0.12, 0.14), postM, 0.92, -0.12,  0.62, dockG);
-  // Sturdy wooden pilings plunging into the lake water + rope wraps
+  SB3D.inkPut(box(3.38, 0.12, 0.14), woodDarkM, 0.92, -0.12, -0.82, dockG, 28);
+  SB3D.inkPut(box(3.38, 0.12, 0.14), woodDarkM, 0.92, -0.12,  0.62, dockG, 28);
   for (const [px, pz] of [[-0.65, -0.92], [-0.65, 0.72], [0.55, -0.92], [0.55, 0.72], [1.75, -0.92], [1.75, 0.72]]) {
-    put(new THREE.CylinderGeometry(0.085, 0.095, 1.35, 10), postM, px, 0.08, pz, dockG);
-    // Coiled rope ring near top of front/end pilings
-    if (px < 0.8) put(new THREE.TorusGeometry(0.095, 0.022, 6, 14).rotateX(Math.PI / 2), std({ color: '#c4a676', roughness: 0.92 }), px, 0.56, pz, dockG);
+    SB3D.inkPut(new THREE.CylinderGeometry(0.085, 0.095, 1.35, 10), woodDarkM, px, 0.08, pz, dockG, 32);
+    if (px < 0.8) SB3D.inkPut(new THREE.TorusGeometry(0.098, 0.024, 6, 14).rotateX(Math.PI / 2), std({ color: '#d4b278', roughness: 0.9 }), px, 0.56, pz, dockG, 45);
   }
-  // Rustic bamboo back railing along the far side of the dock (z = -0.92)
-  const bamM = std({ color: '#9c8a52', roughness: 0.84 });
-  put(new THREE.CylinderGeometry(0.032, 0.032, 2.55, 8).rotateZ(Math.PI / 2), bamM, 0.55, 0.62, -0.92, dockG);
-  put(new THREE.CylinderGeometry(0.028, 0.028, 2.55, 8).rotateZ(Math.PI / 2), bamM, 0.55, 0.34, -0.92, dockG);
+  const bamM = std({ color: '#ad9654', roughness: 0.84 });
+  SB3D.inkPut(new THREE.CylinderGeometry(0.032, 0.032, 2.55, 8).rotateZ(Math.PI / 2), bamM, 0.55, 0.62, -0.92, dockG, 35);
+  SB3D.inkPut(new THREE.CylinderGeometry(0.028, 0.028, 2.55, 8).rotateZ(Math.PI / 2), bamM, 0.55, 0.34, -0.92, dockG, 35);
 
-  // Wooden "BAWAL LUMANGOY" warning sign near the shore end of the dock
-  put(new THREE.CylinderGeometry(0.04, 0.045, 1.25, 8), postM, 1.92, 0.55, -0.82, G);
-  put(new RoundedBoxGeometry(0.68, 0.34, 0.04, 2, 0.01), std({ color: '#c9a672', roughness: 0.88 }), 1.92, 1.05, -0.78, G);
+  // Chunky Storybook Storytelling Props on Dock (Barrels, Crate, Warning Sign -> rich depth!)
+  SB3D.barrel(G, 1.25, 0.0, -0.62, 0.23, 0.58, woodHoneyM);
+  SB3D.crate(G, 1.62, 0.0, -0.58, 0.44, woodHoneyM);
+  SB3D.inkPut(new THREE.CylinderGeometry(0.04, 0.045, 1.28, 8), woodDarkM, 1.98, 0.56, -0.82, G, 32);
+  SB3D.inkPut(new RoundedBoxGeometry(0.72, 0.36, 0.045, 2, 0.01), std({ color: '#d9b478', roughness: 0.88 }), 1.98, 1.08, -0.78, G, 26);
 
-  // Floating 3D lily pads on the lake
-  const padM = std({ color: '#3b8c48', roughness: 0.82 });
+  // Inked lily pads
+  const padM = std({ color: '#3b984e', roughness: 0.82 });
   for (const [lx, lz, r] of [[-2.1, -1.6, 0.24], [-1.7, -1.9, 0.18], [-2.8, 0.4, 0.26], [-1.4, 1.2, 0.20], [0.8, -2.5, 0.25]]) {
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.018, 14, 1, false, 0.2, Math.PI * 1.85), padM);
-    pad.position.set(lx, -0.30, lz); pad.rotation.y = lx * 2;
-    G.add(pad);
+    const pad = SB3D.inkPut(new THREE.CylinderGeometry(r, r, 0.018, 14, 1, false, 0.2, Math.PI * 1.85), padM, lx, -0.30, lz, G, 32);
+    pad.rotation.y = lx * 2;
   }
 
-  // Lush 3D tropical palm & canopy trees along the right shoreline
-  mkTreeP3(G, 3.6, -2.8, 3.8, true);
-  mkTreeP3(G, 5.2, -1.2, 3.4, false);
-  mkTreeP3(G, 2.9, -4.4, 3.2, false);
-  mkTreeP3(G, -5.8, -6.5, 4.0, true);
+  mkTreeSB(G, 3.6, -2.8, 3.8, true);
+  mkTreeSB(G, 5.2, -1.2, 3.4, false);
+  mkTreeSB(G, 2.9, -4.4, 3.2, false);
+  mkTreeSB(G, -5.8, -6.5, 4.0, true);
 
-  const warmL = plight(G, -2.2, 3.2, 2.2, '#ffd696', 4.6, 18);
-  const coolL = plight(G, 2.6, 2.4, 1.2, '#86ccf0', 2.4, 18);
-  SETS.p3Dock = { g: G, ox: P3_DOCK, warmL, coolL, lakeW, sky: () => {} };
+  SBUW.dockShadow = SB3D.contactShadow(G, 0.12, 0.01, -0.05, 0.42);
+  // Warm golden sunlight key vs cool violet-blue shadow fill!
+  const warmL = plight(G, -2.2, 3.4, 2.2, '#ffd68c', 4.8, 18);
+  const coolL = plight(G, 2.8, 2.4, 1.2, '#7892e8', 2.6, 18);
+  SETS.sbDock = { g: G, ox: SB_DOCK, warmL, coolL, sky: () => {} };
   G.visible = false;
 }
 
 // =========================================================================
-// STAGE 3: PURE 3D MYSTERIOUS SALVAGED UNDERWATER HOUSE (p3House)
+// STAGE 3: INKED-STORYBOOK UNDERWATER HOUSE (sbHouse — Warm Amber Lantern vs Cool Indigo Shadows!)
 // =========================================================================
 {
-  const G = new THREE.Group(); G.position.set(P3_HOUSE, 0, 0); scene.add(G);
-  G.add(mkDomeP3([[0, '#2a84a8'], [0.35, '#0e4866'], [0.70, '#072438'], [1.0, '#03121e']]));
-  G.add(mkBedP3(std({ map: sandTexP3, color: '#3b6472', roughness: 0.94 }), 28, 0.28));
+  const G = new THREE.Group(); G.position.set(SB_HOUSE, 0, 0); scene.add(G);
+  // Rich storybook deep indigo-teal underwater mood dome
+  G.add(SB3D.skyDome([[0, '#2a78a8'], [0.35, '#123e68'], [0.70, '#0c2044'], [1.0, '#071228']]));
+  G.add(mkBedSB(sandDeepM, 28, 0.24));
 
-  // Real 3D Salvaged Underwater Shack at z = -1.65!
   const shackG = new THREE.Group();
-  shackG.position.set(0.15, 0, -1.65);
-  shackG.rotation.y = -0.14;
+  shackG.position.set(0.15, 0, -1.65); shackG.rotation.y = -0.14;
   G.add(shackG);
 
-  const wallM = std({ map: woodTexP3, color: '#5c4636', roughness: 0.92 });
-  const trimM = std({ color: '#3b2c22', roughness: 0.90 });
-  const roofM = std({ map: yeroTexP3, color: '#4c6674', roughness: 0.78 });
-
-  // Main cabin body + rustic wooden corner posts
-  put(new RoundedBoxGeometry(3.4, 2.25, 2.2, 2, 0.04), wallM, 0, 1.12, 0, shackG);
-  for (const [cx, cz] of [[-1.68, 1.08], [1.68, 1.08], [-1.68, -1.08], [1.68, -1.08]]) {
-    put(box(0.14, 2.35, 0.14), trimM, cx, 1.16, cz, shackG);
+  // Lower warm terracotta brick foundation + upper inked chestnut wood cabin walls!
+  SB3D.inkPut(new RoundedBoxGeometry(3.52, 0.72, 2.28, 2, 0.03), brickWarmM, 0, 0.36, 0, shackG, 26);
+  SB3D.inkPut(new RoundedBoxGeometry(3.40, 1.65, 2.18, 2, 0.03), woodDarkM,  0, 1.52, 0, shackG, 26);
+  // Heavy inked corner timber posts + exposed eaves beams
+  for (const [cx, cz] of [[-1.70, 1.10], [1.70, 1.10], [-1.70, -1.10], [1.70, -1.10]]) {
+    SB3D.inkPut(box(0.15, 2.42, 0.15), woodHoneyM, cx, 1.20, cz, shackG, 24);
   }
-  // Slanted corrugated metal roof + overhang eaves
-  const roof = put(new RoundedBoxGeometry(3.95, 0.12, 2.85, 2, 0.02), roofM, 0, 2.38, 0.08, shackG);
+  for (const bx of [-1.25, -0.42, 0.42, 1.25]) {
+    SB3D.inkPut(box(0.12, 0.14, 2.75), woodHoneyM, bx, 2.30, 0.18, shackG, 24);
+  }
+  const roof = SB3D.inkPut(new RoundedBoxGeometry(4.02, 0.12, 2.92, 2, 0.02), yeroRoofM, 0, 2.44, 0.10, shackG, 26);
   roof.rotation.x = 0.14;
 
-  // Rustic wooden doorway on the right side
-  put(box(0.86, 1.65, 0.08), trimM, 0.92, 0.84, 1.10, shackG);
-  put(box(0.72, 1.54, 0.06), std({ color: '#261c15', roughness: 0.94 }), 0.92, 0.82, 1.12, shackG);
+  // Recessed wooden doorway with inked frame
+  SB3D.inkPut(box(0.92, 1.72, 0.10), woodHoneyM, 0.92, 0.86, 1.10, shackG, 24);
+  SB3D.inkPut(box(0.74, 1.58, 0.06), std({ color: '#241824', roughness: 0.94 }), 0.92, 0.82, 1.13, shackG, 24);
 
-  // REAL 3D CIRCULAR BICYCLE-WHEEL WINDOW (glowing warm amber light from inside!)
-  const winG = new THREE.Group();
-  winG.position.set(-0.55, 1.28, 1.12);
-  shackG.add(winG);
-  const glowGlassM = new THREE.MeshBasicMaterial({ color: '#ffc25c' });
-  put(new THREE.CircleGeometry(0.46, 24), glowGlassM, 0, 0, 0, winG, false);
-  // Metal bicycle rim + hub + 8 spokes
-  const rimM = std({ color: '#2e343a', roughness: 0.65, metalness: 0.35 });
-  put(new THREE.TorusGeometry(0.47, 0.036, 8, 28), rimM, 0, 0, 0.02, winG);
-  put(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 10).rotateX(Math.PI / 2), rimM, 0, 0, 0.02, winG);
+  // REAL 3D INKED CIRCULAR BICYCLE-WHEEL WINDOW (glowing warm amber!)
+  const winG = new THREE.Group(); winG.position.set(-0.55, 1.32, 1.12); shackG.add(winG);
+  const glowGlass = put(new THREE.CircleGeometry(0.46, 24), new THREE.MeshBasicMaterial({ color: '#ffc864' }), 0, 0, 0, winG, false);
+  glowGlass.userData.noOutline = true; glowGlass.userData.noAO = true;
+  const rimM = std({ color: '#2b303a', roughness: 0.68 });
+  SB3D.inkPut(new THREE.TorusGeometry(0.47, 0.038, 8, 28), rimM, 0, 0, 0.02, winG, 40);
+  SB3D.inkPut(new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10).rotateX(Math.PI / 2), rimM, 0, 0, 0.02, winG, 35);
   for (let i = 0; i < 8; i++) {
-    const sp = put(new THREE.CylinderGeometry(0.008, 0.008, 0.92, 6), rimM, 0, 0, 0.025, winG);
+    const sp = SB3D.inkPut(new THREE.CylinderGeometry(0.009, 0.009, 0.92, 6), rimM, 0, 0, 0.025, winG, 35);
     sp.rotation.z = (i / 8) * Math.PI;
   }
 
-  // Hanging glowing porch lantern + salvaged glass bottles
-  put(new THREE.CylinderGeometry(0.01, 0.01, 0.38, 6), rimM, 0.32, 2.02, 1.28, shackG);
-  put(new THREE.CylinderGeometry(0.09, 0.11, 0.22, 10), new THREE.MeshBasicMaterial({ color: '#ffbe55' }), 0.32, 1.78, 1.28, shackG, false);
-  put(new THREE.ConeGeometry(0.14, 0.09, 10), rimM, 0.32, 1.92, 1.28, shackG);
+  // Storybook Hanging Lantern + Wall Shelf with 4 Colorful Ceramic Jars!
+  SB3D.lantern(shackG, 0.24, 1.88, 1.32, '#ffbe55');
+  SB3D.inkPut(new RoundedBoxGeometry(0.95, 0.06, 0.24, 2, 0.01), woodHoneyM, -0.55, 0.72, 1.22, shackG, 24);
+  SB3D.jar(shackG, -0.88, 0.75, 1.22, '#d86644', 0.82);
+  SB3D.jar(shackG, -0.66, 0.75, 1.22, '#4ea09e', 0.95);
+  SB3D.jar(shackG, -0.44, 0.75, 1.22, '#e2b24a', 0.78);
+  SB3D.jar(shackG, -0.22, 0.75, 1.22, '#7c5ca4', 0.88);
 
-  // Surrounding dark mossy boulders & kelp framing the underwater shack
+  // Foreground/Midground Storytelling Props (Wooden Tub + Crate + Rocks + Kelp)
+  SB3D.barrel(G, -1.55, 0.0, -0.52, 0.34, 0.44, woodHoneyM);
+  SB3D.crate(G,  1.65, 0.0, -0.58, 0.48, woodHoneyM);
   for (const [x, y, z, sx, sy, sz, c, ry] of [
-    [-2.5, 0.20, -1.2, 1.4, 0.85, 1.1, '#26424c', 0.5],
-    [2.6,  0.18, -1.0, 1.3, 0.78, 1.0, '#294852', 1.4],
-    [-3.1, 0.15,  0.5, 1.1, 0.55, 0.9, '#2e4e58', 0.9],
-    [2.9,  0.14,  0.4, 1.0, 0.50, 0.85, '#2b4a54', 2.0],
-  ]) mkRockP3(G, x, y, z, sx, sy, sz, c, ry);
-  for (let i = 0; i < 14; i++) {
+    [-2.5, 0.20, -1.2, 1.4, 0.85, 1.1, '#2c425e', 0.5],
+    [2.6,  0.18, -1.0, 1.3, 0.78, 1.0, '#324864', 1.4],
+  ]) mkRockSB(G, x, y, z, sx, sy, sz, c, ry);
+  for (let i = 0; i < 12; i++) {
     const side = i % 2 ? 1 : -1;
-    mkKelpP3(G, side * (2.1 + (i % 4) * 0.55), -2.4 + (i % 5) * 0.75, 1.2 + (i % 4) * 0.3, '#1c5448', i * 1.1);
+    mkKelpSB(G, side * (2.1 + (i % 4) * 0.55), -2.4 + (i % 5) * 0.75, 1.2 + (i % 4) * 0.3, '#1e5c54', i * 1.1);
   }
 
-  // Real 3D Salvaged Underwater Armchair + Crate Side-Table + Teacup in front of shack!
-  const cushM = std({ color: '#3b4a42', roughness: 0.94, metalness: 0.0 });
-  const ch = new THREE.Group();
-  ch.position.set(0.45, 0, -0.25); ch.rotation.y = -0.35;
-  G.add(ch); P3.armchair = ch;
-  put(new RoundedBoxGeometry(0.68, 0.16, 0.62, 2, 0.03), cushM, 0, 0.40, 0, ch);
-  put(new RoundedBoxGeometry(0.72, 0.08, 0.66, 2, 0.015), wallM, 0, 0.28, 0, ch);
-  put(new RoundedBoxGeometry(0.66, 0.68, 0.14, 2, 0.03), cushM, 0, 0.80, -0.26, ch);
-  put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), wallM, -0.36, 0.52, -0.02, ch);
-  put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), wallM,  0.36, 0.52, -0.02, ch);
+  // Inked Salvaged Armchair + Crate Side-Table + Teacup
+  const cushM = std({ color: '#426056', roughness: 0.92 });
+  const ch = new THREE.Group(); ch.position.set(0.45, 0, -0.25); ch.rotation.y = -0.35;
+  G.add(ch); SBUW.armchair = ch;
+  SB3D.inkPut(new RoundedBoxGeometry(0.68, 0.16, 0.62, 2, 0.03), cushM, 0, 0.40, 0, ch, 28);
+  SB3D.inkPut(new RoundedBoxGeometry(0.72, 0.08, 0.66, 2, 0.015), woodHoneyM, 0, 0.28, 0, ch, 26);
+  SB3D.inkPut(new RoundedBoxGeometry(0.66, 0.68, 0.14, 2, 0.03), cushM, 0, 0.80, -0.26, ch, 28);
+  SB3D.inkPut(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), woodHoneyM, -0.36, 0.52, -0.02, ch, 26);
+  SB3D.inkPut(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), woodHoneyM,  0.36, 0.52, -0.02, ch, 26);
   for (const [lx, lz] of [[-0.30, -0.26], [0.30, -0.26], [-0.30, 0.26], [0.30, 0.26]]) {
-    put(new THREE.CylinderGeometry(0.032, 0.024, 0.28, 8), wallM, lx, 0.14, lz, ch);
+    SB3D.inkPut(new THREE.CylinderGeometry(0.032, 0.024, 0.28, 8), woodDarkM, lx, 0.14, lz, ch, 32);
   }
+  SB3D.contactShadow(ch, 0, 0.008, 0, 0.58);
   ch.visible = false;
 
-  const cr = new THREE.Group();
-  cr.position.set(-0.22, 0, 0.15); cr.rotation.y = 0.22;
-  G.add(cr); P3.crateTable = cr;
-  put(new RoundedBoxGeometry(0.42, 0.48, 0.42, 2, 0.02), wallM, 0, 0.24, 0, cr);
-  put(new THREE.CylinderGeometry(0.048, 0.038, 0.09, 14), std({ color: '#ece2cf', roughness: 0.55 }), 0.04, 0.525, 0.02, cr);
-  put(new THREE.CircleGeometry(0.038, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d48628' }), 0.04, 0.568, 0.02, cr, false);
+  const cr = new THREE.Group(); cr.position.set(-0.22, 0, 0.15); cr.rotation.y = 0.22;
+  G.add(cr); SBUW.crateTable = cr;
+  SB3D.inkPut(new RoundedBoxGeometry(0.42, 0.48, 0.42, 2, 0.02), woodHoneyM, 0, 0.24, 0, cr, 26);
+  SB3D.inkPut(new THREE.CylinderGeometry(0.048, 0.038, 0.09, 14), std({ color: '#f2e8d5', roughness: 0.55 }), 0.04, 0.525, 0.02, cr, 35);
+  put(new THREE.CircleGeometry(0.038, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#e49232' }), 0.04, 0.568, 0.02, cr, false);
+  SB3D.contactShadow(cr, 0, 0.008, 0, 0.36);
   cr.visible = false;
 
-  const warmL = plight(G, 0.2, 1.9, -0.2, '#ffb048', 5.8, 14);
-  const coolL = plight(G, -2.5, 2.2, 1.4, '#2474a2', 3.4, 16);
-  SETS.p3House = { g: G, ox: P3_HOUSE, warmL, coolL, sky: () => {} };
+  // Signature Warm Amber Lantern Glow (left) vs Cool Indigo-Violet Shadows (right)!
+  const warmL = plight(G, -0.35, 1.9, -0.1, '#ffb048', 6.4, 14);
+  const coolL = plight(G,  2.6,  2.2,  1.2, '#4a5ec4', 3.4, 16);
+  SETS.sbHouse = { g: G, ox: SB_HOUSE, warmL, coolL, sky: () => {} };
   G.visible = false;
 }
 
 // Matte material helper
-P3.makeMatte = (c) => {
+SBUW.makeMatte = (c) => {
   c.root.traverse((m) => {
     if (!m.isMesh || !m.material) return;
     const mats = Array.isArray(m.material) ? m.material : [m.material];
@@ -6479,10 +6595,10 @@ P3.makeMatte = (c) => {
   });
 };
 
-// Upright Hand-Held Yellow Umbrella Prop
-P3.umbrella = (() => {
+// Upright Hand-Held Yellow Umbrella
+SBUW.umbrella = (() => {
   const G = new THREE.Group(); scene.add(G);
-  const canopyM = std({ color: '#f4c828', roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide });
+  const canopyM = std({ color: '#f4c828', roughness: 0.74, metalness: 0.0, side: THREE.DoubleSide });
   const shaftM  = std({ color: '#4a3525', roughness: 0.85, metalness: 0.0 });
   const tipM    = std({ color: '#b5b8c0', roughness: 0.5, metalness: 0.3 });
   put(new THREE.CylinderGeometry(0.013, 0.013, 1.08, 8), shaftM, 0, 0.54, 0, G);
@@ -6497,33 +6613,32 @@ P3.umbrella = (() => {
   return G;
 })();
 
-P3.attachUmbrella = (charObj) => {
+SBUW.attachUmbrella = (charObj) => {
   const handG = (charObj.hands8 && charObj.hands8[1]) ? charObj.hands8[1].G : charObj.hand;
-  if (P3.umbrella.parent !== handG) handG.add(P3.umbrella);
-  P3.umbrella.visible = true;
-  P3.umbrella.position.set(0.02, -0.02, 0.04);
-  P3.umbrella.rotation.set(1.79, 0.0, 0.06);
-  P3.umbrella.scale.set(0.95, 0.95, 0.95);
+  if (SBUW.umbrella.parent !== handG) handG.add(SBUW.umbrella);
+  SBUW.umbrella.visible = true;
+  SBUW.umbrella.position.set(0.02, -0.02, 0.04);
+  SBUW.umbrella.rotation.set(1.79, 0.0, 0.06);
+  SBUW.umbrella.scale.set(0.95, 0.95, 0.95);
 };
 
-P3.dropUmbrella = (x, y, z, rx = 1.48, ry = -0.5, rz = -0.65) => {
-  if (P3.umbrella.parent !== scene) scene.add(P3.umbrella);
-  P3.umbrella.visible = true;
-  P3.umbrella.position.set(x, y, z);
-  P3.umbrella.rotation.set(rx, ry, rz);
-  P3.umbrella.scale.set(1, 1, 1);
+SBUW.dropUmbrella = (x, y, z, rx = 1.48, ry = -0.5, rz = -0.65) => {
+  if (SBUW.umbrella.parent !== scene) scene.add(SBUW.umbrella);
+  SBUW.umbrella.visible = true;
+  SBUW.umbrella.position.set(x, y, z);
+  SBUW.umbrella.rotation.set(rx, ry, rz);
+  SBUW.umbrella.scale.set(1, 1, 1);
 };
 
-// Animated 3D Rising Bubbles + Kelp Sway + Water Drift
-P3.bubbles = (() => {
+// Animated 3D Rising Bubbles + Kelp Sway
+SBUW.bubbles = (() => {
   const G = new THREE.Group(); scene.add(G);
-  const bMat = new THREE.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.52, depthWrite: false });
+  const bMat = new THREE.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.54, depthWrite: false });
   const list = [];
   for (let i = 0; i < 36; i++) {
     const r = 0.018 + (i % 5) * 0.012;
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), bMat);
-    m.userData.noOutline = true; m.userData.noAO = true;
-    G.add(m);
+    m.userData.noOutline = true; m.userData.noAO = true; G.add(m);
     list.push({ m, bx: ((i * 1.37) % 4.4) - 2.2, bz: ((i * 0.93) % 2.8) - 1.4, sp: 0.44 + (i % 7) * 0.11, ph: i * 1.7 });
   }
   G.visible = false;
@@ -6531,7 +6646,7 @@ P3.bubbles = (() => {
     g: G,
     update(ox, T, boostX = null, boostY = 0.8) {
       G.visible = true; G.position.set(ox, 0, 0);
-      for (const k of P3.kelps) k.g.rotation.z = Math.sin(T * 1.35 + k.ph) * 0.11;
+      for (const k of SBUW.kelps) k.g.rotation.z = Math.sin(T * 1.35 + k.ph) * 0.11;
       for (let i = 0; i < list.length; i++) {
         const b = list[i];
         const y = ((T * b.sp + b.ph) % 3.1) + 0.08;
@@ -6550,8 +6665,8 @@ P3.bubbles = (() => {
   };
 })();
 
-// ================= PURE 3D TEST CAST (Matte + Seamless Wrists + Fixed Arms) =================
-const CP3 = {
+// ================= INKED-STORYBOOK 3D TEST CAST =================
+const CSB = {
   nico: person({
     outfit: 'tee', top: '#2c6f94', pants: '#232833',
     hair: 'spiky', hairCol: '#14110f', eyes: 'alert',
@@ -6572,41 +6687,41 @@ const CP3 = {
   }),
 };
 
-for (const k in CP3) {
-  P3.makeMatte(CP3[k]);
-  scene.add(CP3[k].root);
-  CP3[k].root.visible = false;
+for (const k in CSB) {
+  SBUW.makeMatte(CSB[k]);
+  scene.add(CSB[k].root);
+  CSB[k].root.visible = false;
 }
 
-const hideP3 = () => {
-  for (const k in CP3) CP3[k].root.visible = false;
-  if (P3.umbrella.parent !== scene) scene.add(P3.umbrella);
-  P3.umbrella.visible = false;
-  P3.armchair.visible = false;
-  P3.crateTable.visible = false;
-  P3.bubbles.hide();
+const hideSB = () => {
+  for (const k in CSB) CSB[k].root.visible = false;
+  if (SBUW.umbrella.parent !== scene) scene.add(SBUW.umbrella);
+  SBUW.umbrella.visible = false;
+  SBUW.armchair.visible = false;
+  SBUW.crateTable.visible = false;
+  SBUW.bubbles.hide();
 };
 
-const PL = (x, y, z) => [P3_LAKE  + x, y, z];
-const PD = (x, y, z) => [P3_DOCK  + x, y, z];
-const PH3 = (x, y, z) => [P3_HOUSE + x, y, z];
+const SL = (x, y, z) => [SB_LAKE  + x, y, z];
+const SD = (x, y, z) => [SB_DOCK  + x, y, z];
+const SHB = (x, y, z) => [SB_HOUSE + x, y, z];
 
-// ================= PURE 3D UPGRADED 23s HOOK TEST (ZERO AI BACKDROPS, TRUE 3D PARALLAX) =================
+// ================= INKED-STORYBOOK 3D 23s TEST SHOTS =================
 SH.length = 0;
 
-const lerpP = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
-const smP = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-const mixP = (a, b, u) => a.map((v, k) => lerpP(v, b[k], u));
-const povP = (p, l, f = 44) => { camera.position.set(...p); camera.lookAt(...l); camera.fov = f; camera.updateProjectionMatrix(); };
-const wobP = (amp, sp = 1) => {
+const lerpS = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+const smS = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const mixS = (a, b, u) => a.map((v, k) => lerpS(v, b[k], u));
+const povS = (p, l, f = 44) => { camera.position.set(...p); camera.lookAt(...l); camera.fov = f; camera.updateProjectionMatrix(); };
+const wobS = (amp, sp = 1) => {
   camera.rotateZ(Math.sin(F * 0.042 * sp) * amp);
   camera.rotateX(Math.sin(F * 0.032 * sp + 1) * amp * 0.6);
 };
-const fadeP = (a, col = '#000') => {
+const fadeS = (a, col = '#000') => {
   if (a > 0.003) OV.push(() => { O.globalAlpha = Math.min(1, a); O.fillStyle = col; O.fillRect(0, 0, 1920, 1080); O.globalAlpha = 1; });
 };
 
-const p3BadgeOV = (txt, sub, k, accent = '#38d2e8') => {
+const sbBadgeOV = (txt, sub, k, accent = '#38d2e8') => {
   if (k <= 0.01) return;
   OV.push(() => {
     O.save();
@@ -6616,7 +6731,7 @@ const p3BadgeOV = (txt, sub, k, accent = '#38d2e8') => {
     O.font = '800 22px Poppins, sans-serif';
     const w2 = O.measureText(sub).width;
     const cardW = Math.max(w1, w2) + 68;
-    O.fillStyle = 'rgba(10, 18, 28, 0.86)';
+    O.fillStyle = 'rgba(18, 14, 24, 0.88)';
     rr(64, 56, cardW, 104, 18); O.fill();
     O.strokeStyle = accent; O.lineWidth = 4; O.stroke();
     O.fillStyle = '#ffffff'; O.font = '900 38px Poppins, sans-serif';
@@ -6628,90 +6743,94 @@ const p3BadgeOV = (txt, sub, k, accent = '#38d2e8') => {
   });
 };
 
-const resetP = () => { hideP3(); hide9(); };
-const shP = (start, cs, fn) => shot(start, cs, (t, T) => { resetP(); fn(t, T); });
+const resetS = () => { hideSB(); hide9(); };
+const shS = (start, cs, fn) => shot(start, cs, (t, T) => { resetS(); fn(t, T); });
 
-// SHOT 0 (0.00 - 2.55s): Pure 3D Underwater Lakebed — True 3D orbiting push-in around Nico!
-shP(0.0, 'p3Lake', (t, T) => {
-  const u = smP(T / 2.55);
-  CP3.nico.root.visible = true;
+// SHOT 0 (0.00 - 2.55s): Inked-Storybook Underwater Lakebed
+shS(0.0, 'sbLake', (t, T) => {
+  const u = smS(T / 2.55);
+  CSB.nico.root.visible = true;
   const bob = 0.04 * Math.sin(T * 2.4);
-  A6(CP3.nico, { x: P3_LAKE, y: 0.04 + bob, z: 0.0, ry: 0.08, pose: 'stand', expr: 'smile', gaze: [0, 0.05], toff: 1 });
-  P3.bubbles.update(P3_LAKE, T, 0.0, 1.35);
-  // Real 3D camera parallax orbit!
-  povP(mixP(PL(0.85, 1.48, 2.55), PL(-0.25, 1.35, 1.85), u), PL(0.0, 1.25 + bob, 0.0), 43);
-  wobP(0.0035, 0.6);
-  fadeP(1 - smP(T / 0.35));
+  A6(CSB.nico, { x: SB_LAKE, y: 0.04 + bob, z: 0.0, ry: 0.08, pose: 'stand', expr: 'smile', gaze: [0, 0.05], toff: 1 });
+  SBUW.lakeShadow.position.set(0, 0.012, 0);
+  SBUW.bubbles.update(SB_LAKE, T, 0.0, 1.35);
+  povS(mixS(SL(0.85, 1.48, 2.55), SL(-0.25, 1.35, 1.85), u), SL(0.0, 1.25 + bob, 0.0), 43);
+  wobS(0.0035, 0.6);
+  fadeS(1 - smS(T / 0.35));
 });
 
-// SHOT 1A (2.55 - 5.65s): Pure 3D Lakeside Dock — Maya sprints along real 3D wooden planks & leaps into real 3D water!
-shP(2.55, 'p3Dock', (t, T) => {
-  const u = smP((T - 2.55) / 3.10);
-  waterTexP3.offset.x = T * 0.04;
-  CP3.maya.root.visible = true;
+// SHOT 1A (2.55 - 5.65s): Inked-Storybook Lakeside Dock Leap
+shS(2.55, 'sbDock', (t, T) => {
+  const u = smS((T - 2.55) / 3.10);
+  waterTexSB.offset.x = T * 0.04;
+  CSB.maya.root.visible = true;
   const runEnd = 4.25;
   if (T < runEnd) {
-    const ru = smP((T - 2.55) / (runEnd - 2.55));
-    const mx = lerpP(1.55, -0.52, ru);
-    A6(CP3.maya, { x: P3_DOCK + mx, y: 0, z: -0.05, ry: -1.48, pose: 'walkHold', pp: { phase: (T - 2.55) * 3.2 }, expr: 'worried', gaze: [-0.15, -0.1], toff: 2 });
-    P3.attachUmbrella(CP3.maya);
+    const ru = smS((T - 2.55) / (runEnd - 2.55));
+    const mx = lerpS(1.45, -0.52, ru);
+    A6(CSB.maya, { x: SB_DOCK + mx, y: 0, z: -0.05, ry: -1.48, pose: 'walkHold', pp: { phase: (T - 2.55) * 3.2 }, expr: 'worried', gaze: [-0.15, -0.1], toff: 2 });
+    SBUW.attachUmbrella(CSB.maya);
+    SBUW.dockShadow.visible = true; SBUW.dockShadow.position.set(mx, 0.01, -0.05);
   } else {
-    const ju = smP((T - runEnd) / 1.35);
-    const mx = lerpP(-0.52, -2.15, ju);
+    const ju = smS((T - runEnd) / 1.35);
+    const mx = lerpS(-0.52, -2.15, ju);
     const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.62 ? (ju - 0.62) * 2.9 : 0);
-    A6(CP3.maya, { x: P3_DOCK + mx, y: Math.max(-0.9, my), z: -0.15, ry: -1.48, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2 });
-    P3.dropUmbrella(P3_DOCK - 0.25, 0.14, -0.18);
+    A6(CSB.maya, { x: SB_DOCK + mx, y: Math.max(-0.9, my), z: -0.15, ry: -1.48, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2 });
+    SBUW.dropUmbrella(SB_DOCK - 0.25, 0.14, -0.18);
+    SBUW.dockShadow.visible = false;
   }
-  povP(mixP(PD(1.15, 1.58, 3.25), PD(-0.65, 1.48, 2.85), u), PD(lerpP(0.45, -1.05, u), 0.98, -0.15), 46);
-  wobP(0.003, 0.8);
+  povS(mixS(SD(1.15, 1.58, 3.25), SD(-0.65, 1.48, 2.85), u), SD(lerpS(0.45, -1.05, u), 0.98, -0.15), 46);
+  wobS(0.003, 0.8);
 });
 
-// SHOT 1B (5.65 - 8.40s): Pure 3D Underwater Plunge — Maya plunges downward through 3D sunbeams & bubbles!
-shP(5.65, 'p3Lake', (t, T) => {
-  const u = smP((T - 5.65) / 2.75);
-  CP3.nico.root.visible = true; CP3.maya.root.visible = true;
-  A6(CP3.nico, { x: P3_LAKE - 0.68, y: 0.04, z: -0.1, ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1 });
-  const my = lerpP(1.18, 0.28, u);
-  A6(CP3.maya, { x: P3_LAKE + 0.56, y: my, z: -0.2, ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3 });
-  P3.bubbles.update(P3_LAKE, T, 0.56, my + 0.25);
-  povP(mixP(PL(-0.35, 1.42, 3.15), PL(0.25, 1.30, 2.65), u), PL(0.0, lerpP(1.32, 1.12, u), -0.15), 48);
-  wobP(0.0045, 1.1);
+// SHOT 1B (5.65 - 8.40s): Underwater Plunge
+shS(5.65, 'sbLake', (t, T) => {
+  const u = smS((T - 5.65) / 2.75);
+  CSB.nico.root.visible = true; CSB.maya.root.visible = true;
+  A6(CSB.nico, { x: SB_LAKE - 0.68, y: 0.04, z: -0.1, ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1 });
+  SBUW.lakeShadow.position.set(-0.68, 0.012, -0.1);
+  const my = lerpS(1.18, 0.28, u);
+  A6(CSB.maya, { x: SB_LAKE + 0.56, y: my, z: -0.2, ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3 });
+  SBUW.bubbles.update(SB_LAKE, T, 0.56, my + 0.25);
+  povS(mixS(SL(-0.35, 1.42, 3.15), SL(0.25, 1.30, 2.65), u), SL(0.0, lerpS(1.32, 1.12, u), -0.15), 48);
+  wobS(0.0045, 1.1);
 });
 
-// SHOT 2 (8.40 - 13.45s): Pure 3D Lakeside Dock — Maya holding upright yellow umbrella with real 3D lake & palm trees behind!
-shP(8.40, 'p3Dock', (t, T) => {
-  const u = smP((T - 8.40) / 5.05);
-  waterTexP3.offset.x = T * 0.03;
-  CP3.maya.root.visible = true;
-  A6(CP3.maya, { x: P3_DOCK + 0.12, y: 0, z: -0.05, ry: lerpP(0.26, -0.10, u), pose: 'hold', expr: 'worried', gaze: [0.15, -0.12], toff: 4 });
-  P3.attachUmbrella(CP3.maya);
-  povP(mixP(PD(-0.35, 1.48, 2.65), PD(0.55, 1.44, 2.25), u), PD(0.12, 1.24, -0.05), 43);
-  wobP(0.0025, 0.5);
-  p3BadgeOV('ALLERGIC SA TUBIG?', 'BAWAL MABASA — KAHIT PATAK', smP((T - 8.75) / 0.4) * (1 - smP((T - 12.95) / 0.4)), '#f4c828');
+// SHOT 2 (8.40 - 13.45s): Lakeside Dock with Inked Barrels/Crates & Upright Yellow Umbrella
+shS(8.40, 'sbDock', (t, T) => {
+  const u = smS((T - 8.40) / 5.05);
+  waterTexSB.offset.x = T * 0.03;
+  CSB.maya.root.visible = true;
+  A6(CSB.maya, { x: SB_DOCK + 0.12, y: 0, z: -0.05, ry: lerpS(0.26, -0.10, u), pose: 'hold', expr: 'worried', gaze: [0.15, -0.12], toff: 4 });
+  SBUW.attachUmbrella(CSB.maya);
+  SBUW.dockShadow.visible = true; SBUW.dockShadow.position.set(0.12, 0.01, -0.05);
+  povS(mixS(SD(-0.35, 1.48, 2.65), SD(0.55, 1.44, 2.25), u), SD(0.12, 1.24, -0.05), 43);
+  wobS(0.0025, 0.5);
+  sbBadgeOV('ALLERGIC SA TUBIG?', 'BAWAL MABASA — KAHIT PATAK', smS((T - 8.75) / 0.4) * (1 - smS((T - 12.95) / 0.4)), '#f4c828');
 });
 
-// SHOT 3 (13.45 - 18.10s): Pure 3D Underwater House Reveal — Real 3D shack with glowing bicycle-wheel window & lantern!
-shP(13.45, 'p3House', (t, T) => {
-  const u = smP((T - 13.45) / 4.65);
-  CP3.nico.root.visible = true;
-  const walkU = smP((T - 13.45) / 2.4), nx = lerpP(-1.55, -0.82, walkU), walking = walkU < 0.94;
-  A6(CP3.nico, { x: P3_HOUSE + nx, y: 0.02, z: 0.55, ry: walking ? 1.15 : 2.35, pose: walking ? 'walk' : 'stand', pp: walking ? { phase: (T - 13.45) * 1.6 } : undefined, expr: 'shock', gaze: [0.2, 0.15], toff: 5 });
-  P3.bubbles.update(P3_HOUSE, T, nx, 1.32);
-  povP(mixP(PH3(-0.65, 1.56, 3.45), PH3(0.35, 1.48, 2.55), u), PH3(0.05, 1.22, -1.1), 46);
-  wobP(0.0035, 0.55);
-  p3BadgeOV('ILALIM NG LAWA', 'SIKRETONG BAHAY SA PUTIKAN', smP((T - 14.0) / 0.45) * (1 - smP((T - 17.6) / 0.4)), '#ffae4a');
+// SHOT 3 (13.45 - 18.10s): Inked-Storybook Underwater House (Warm Amber Lantern vs Cool Indigo!)
+shS(13.45, 'sbHouse', (t, T) => {
+  const u = smS((T - 13.45) / 4.65);
+  CSB.nico.root.visible = true;
+  const walkU = smS((T - 13.45) / 2.4), nx = lerpS(-1.55, -0.82, walkU), walking = walkU < 0.94;
+  A6(CSB.nico, { x: SB_HOUSE + nx, y: 0.02, z: 0.55, ry: walking ? 1.15 : 2.35, pose: walking ? 'walk' : 'stand', pp: walking ? { phase: (T - 13.45) * 1.6 } : undefined, expr: 'shock', gaze: [0.2, 0.15], toff: 5 });
+  SBUW.bubbles.update(SB_HOUSE, T, nx, 1.32);
+  povS(mixS(SHB(-0.65, 1.56, 3.45), SHB(0.35, 1.48, 2.55), u), SHB(0.05, 1.22, -1.1), 46);
+  wobS(0.0035, 0.55);
+  sbBadgeOV('ILALIM NG LAWA', 'SIKRETONG BAHAY SA PUTIKAN', smS((T - 14.0) / 0.45) * (1 - smS((T - 17.6) / 0.4)), '#ffae4a');
 });
 
-// SHOT 4 (18.10 - 23.00s): Pure 3D Lolo Arturo Reveal — Seated on real 3D armchair bathed in glowing window light!
-shP(18.10, 'p3House', (t, T) => {
-  const u = smP((T - 18.10) / 4.90);
-  P3.armchair.visible = true; P3.crateTable.visible = true; CP3.lolo.root.visible = true;
-  const turnU = smP((T - 19.2) / 2.2);
-  A6(CP3.lolo, { x: P3_HOUSE + 0.45, y: sitY(CP3.lolo, 0.48), z: -0.22, ry: lerpP(-0.48, -0.14, turnU), pose: 'sit', expr: 'serious', gaze: [lerpP(-0.2, 0.0, turnU), 0.0], toff: 6 });
-  P3.bubbles.update(P3_HOUSE, T, 0.45, 1.38);
-  povP(mixP(PH3(-0.15, 1.36, 2.25), PH3(0.35, 1.28, 1.48), u), PH3(0.42, 1.12, -0.22), lerpP(43, 36, u));
-  wobP(0.003, 0.55);
-  fadeP(smP((T - 22.40) / 0.60));
+// SHOT 4 (18.10 - 23.00s): Lolo Arturo Reveal in Warm-vs-Cool Storybook Light!
+shS(18.10, 'sbHouse', (t, T) => {
+  const u = smS((T - 18.10) / 4.90);
+  SBUW.armchair.visible = true; SBUW.crateTable.visible = true; CSB.lolo.root.visible = true;
+  const turnU = smS((T - 19.2) / 2.2);
+  A6(CSB.lolo, { x: SB_HOUSE + 0.45, y: sitY(CSB.lolo, 0.48), z: -0.22, ry: lerpS(-0.48, -0.14, turnU), pose: 'sit', expr: 'serious', gaze: [lerpS(-0.2, 0.0, turnU), 0.0], toff: 6 });
+  SBUW.bubbles.update(SB_HOUSE, T, 0.45, 1.38);
+  povS(mixS(SHB(-0.15, 1.36, 2.25), SHB(0.35, 1.28, 1.48), u), SHB(0.42, 1.12, -0.22), lerpS(43, 36, u));
+  wobS(0.003, 0.55);
+  fadeS(smS((T - 22.40) / 0.60));
 });
 
 
