@@ -6,7 +6,7 @@ on:
       job_name:
         description: 'Output MP4 base name'
         required: true
-        default: 'ep_underwater_full'
+        default: 'ep_underwater_full_v2'
       total_frames:
         description: 'Total frames at 24 fps'
         required: true
@@ -19,9 +19,35 @@ on:
         description: 'Strip point lights (0=keep lights, 1=strip)'
         required: true
         default: '0'
+      auto_captions:
+        description: 'Run Whisper word-level sync on vo.mp3 (1=yes, 0=use committed timing.js)'
+        required: true
+        default: '1'
 
 jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate exact word-level timing.js via Whisper
+        if: ${{ inputs.auto_captions == '1' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q faster-whisper
+          python3 scripts/transcribe_gh.py vo.mp3 web/timing.js "${{ inputs.duration || '646.84' }}"
+
+      - name: Upload synced timing.js
+        uses: actions/upload-artifact@v4
+        with:
+          name: synced-timing
+          path: web/timing.js
+          retention-days: 2
+
   render-chunks:
+    needs: transcribe
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -30,6 +56,12 @@ jobs:
         chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download synced timing.js
+        uses: actions/download-artifact@v4
+        with:
+          name: synced-timing
+          path: web
 
       - uses: actions/setup-node@v4
         with:
@@ -97,11 +129,11 @@ jobs:
       - name: Mix audio and encode 1080p MP4
         run: |
           mkdir -p out
-          python3 scripts/encode_gh.py frames_all vo.mp3 "${{ inputs.duration || '646.84' }}" "out/${{ inputs.job_name || 'ep_underwater_full' }}.mp4"
+          python3 scripts/encode_gh.py frames_all vo.mp3 "${{ inputs.duration || '646.84' }}" "out/${{ inputs.job_name || 'ep_underwater_full_v2' }}.mp4"
 
       - name: Upload finished MP4
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.job_name || 'ep_underwater_full' }}
+          name: ${{ inputs.job_name || 'ep_underwater_full_v2' }}
           path: out/*.mp4
           retention-days: 14

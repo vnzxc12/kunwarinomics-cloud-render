@@ -5285,7 +5285,7 @@ CLOTH8.noodle = (c, s, { col, len0 = 0, len1 = 9, rad, seg = 36, rs = 16, anchor
   const upd = () => { inv.copy(body.matrixWorld).invert(); const toB = (o3, x, y, z) => o3.localToWorld(v.set(x, y, z)).applyMatrix4(inv).clone();
     cur.points[0].copy(toB(spine, s * anchor[0], anchor[1], anchor[2])); cur.points[1].copy(toB(sh, 0, 0, 0)); cur.points[2].copy(toB(el, 0, 0, 0)); cur.points[3].copy(toB(el, 0, -0.262, 0)); cur.updateArcLengths();
     const lens = cur.getLengths(200), Ltot = lens[lens.length - 1], Lsh = cur.points[0].distanceTo(cur.points[1]) * 0.98; if (!(Ltot > 0.02) || !isFinite(Ltot) || cur.points.some((q) => !isFinite(q.x + q.y + q.z))) return; const a0 = Math.max(0, Math.min(Ltot, Lsh + len0)), a1 = Math.max(a0 + 0.01, Math.min(Ltot, Lsh + len1));
-    pts.length = 0; tans.length = 0; for (let i = 0; i <= seg; i++) { const L = a0 + (a1 - a0) * i / seg, u = Math.max(0, Math.min(1, cur.getUtoTmapping(0, L) || 0)); pts.push(cur.getPoint(u)); tans.push(cur.getTangent(u).normalize()); }
+    pts.length = 0; tans.length = 0; for (let i = 0; i <= seg; i++) { const L = a0 + (a1 - a0) * i / seg, u = Math.max(0, Math.min(1, L / Ltot)); pts.push(cur.getPoint(u)); tans.push(cur.getTangent(u).normalize()); }
     // parallel-transport frame
     Nn.crossVectors(tans[0], up); if (Nn.lengthSq() < 1e-6) Nn.set(1, 0, 0); Nn.normalize();
     for (let i = 0; i <= seg; i++) { T.copy(tans[i]); if (i) { B.crossVectors(tans[i - 1], T); if (B.lengthSq() > 1e-10) { B.normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, tans[i - 1].dot(T)))); Nn.applyAxisAngle(B, ang); } } B.crossVectors(T, Nn).normalize();
@@ -6157,36 +6157,36 @@ UW.umbrella = (() => {
   const tipM    = std({ color: '#b5b8c0', roughness: 0.5, metalness: 0.3 });
 
   // Origin (0,0,0) is the wooden grip handle so attaching to hand puts the grip RIGHT inside her palm!
-  put(new THREE.CylinderGeometry(0.013, 0.013, 0.96, 8), shaftM, 0, 0.48, 0, G);
-  put(new THREE.CylinderGeometry(0.005, 0.013, 0.12, 8), tipM, 0, 0.99, 0, G);
+  put(new THREE.CylinderGeometry(0.013, 0.013, 1.08, 8), shaftM, 0, 0.54, 0, G);
+  put(new THREE.CylinderGeometry(0.005, 0.013, 0.12, 8), tipM, 0, 1.12, 0, G);
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.015, 8, 12, Math.PI), shaftM);
   hook.position.set(0.052, -0.02, 0);
   hook.rotation.z = Math.PI;
   G.add(hook);
 
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), canopyM);
-  dome.position.set(0, 0.68, 0);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.58, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), canopyM);
+  dome.position.set(0, 0.86, 0);
   dome.scale.set(1.0, 0.50, 1.0);
   dome.castShadow = true;
   G.add(dome);
 
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.014, 6, 18), std({ color: '#d8a414', roughness: 0.8 }));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.014, 6, 18), std({ color: '#d8a414', roughness: 0.8 }));
   rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 0.71, 0);
+  rim.position.set(0, 0.89, 0);
   G.add(rim);
 
   G.visible = false;
   return G;
 })();
 
-// Helper: attach umbrella cleanly into Maya's right hand (so it NEVER floats near her face!)
+// Helper: attach umbrella cleanly into Maya's right hand (upright canopy cleanly above her head!)
 UW.attachUmbrella = (charObj) => {
   const handG = (charObj.hands8 && charObj.hands8[1]) ? charObj.hands8[1].G : charObj.hand;
   if (UW.umbrella.parent !== handG) handG.add(UW.umbrella);
   UW.umbrella.visible = true;
-  // In 'hold' / 'walkHold', right forearm points forward (+z) and hand -y points forward; rotate shaft straight up!
-  UW.umbrella.position.set(0.02, -0.04, 0.04);
-  UW.umbrella.rotation.set(-1.35, 0.0, 0.12);
+  // +1.79 rad rotates local +Y straight UP (+worldY) from Maya's 'hold' hand pose!
+  UW.umbrella.position.set(0.02, -0.02, 0.04);
+  UW.umbrella.rotation.set(1.79, 0.0, 0.06);
   UW.umbrella.scale.set(0.95, 0.95, 0.95);
 };
 
