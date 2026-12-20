@@ -1,5 +1,7 @@
 import json
+import subprocess
 import sys
+import numpy as np
 from faster_whisper import WhisperModel
 
 vo_path = sys.argv[1]
@@ -7,10 +9,21 @@ out_js = sys.argv[2]
 duration_s = float(sys.argv[3])
 FPS = 30
 
-print(f"Transcribing {vo_path} with faster-whisper (small, int8, tl)...")
+print(f"Decoding {vo_path} to 16kHz mono float32 via ffmpeg...")
+raw = subprocess.run(
+    [
+        "ffmpeg", "-v", "error", "-i", vo_path,
+        "-ar", "16000", "-ac", "1", "-f", "f32le", "pipe:1",
+    ],
+    stdout=subprocess.PIPE,
+    check=True,
+).stdout
+audio = np.frombuffer(raw, dtype=np.float32)
+
+print(f"Transcribing {len(audio)/16000:.1f}s audio with faster-whisper (small, int8, tl)...")
 model = WhisperModel("small", device="cpu", compute_type="int8")
 segments, info = model.transcribe(
-    vo_path,
+    audio,
     language="tl",
     word_timestamps=True,
     vad_filter=True,
@@ -27,7 +40,6 @@ PH = []
 for seg in segments:
     if not seg.words:
         continue
-    # Split long segments into clean 6-8 word phrases so captions never wrap awkwardly
     buf = []
     for wd in seg.words:
         txt = wd.word.strip()
