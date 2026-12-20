@@ -2544,13 +2544,9 @@ function light(name) { if (name === curLight) return; curLight = name; for (cons
     case 'cafe': { const S = interior('resto', 52, 25, 0, 2.2, 1.0, '#ffe8d0', 0.95, 'day'); S.L1.intensity = 10; S.L2.intensity = 8; S.pend.forEach((l) => l.intensity = 1.5); break; }
     case 'resto': { const S = interior('resto', 45, 25, 1, 0.9, 0.45, '#ffb880', 1.0, 'eve'); S.L1.intensity = 7; S.L2.intensity = 6; S.pend.forEach((l) => l.intensity = 4.5); sun.color.set('#ffc890'); break; }
     case 'class': { const S = interior('class', 40, -55, 1, 2.6, 0.95, '#ffe8c8', 0.95, 'day'); S.L1.intensity = 8; break; }
-    case 'uwLake':  { const S = interior('uwLake',  40, 120, 0, 1.25, 0.80, '#88e8ff', 0.96, 'day');   sun.color.set('#b8f4ff'); S.warmL.intensity = 3.8; S.coolL.intensity = 3.6; break; }
-    case 'uwDock':  { const S = interior('uwDock',  42, -35, 1, 2.20, 0.85, '#ffe0a8', 0.96, 'day');   sun.color.set('#ffd492'); S.warmL.intensity = 4.8; S.coolL.intensity = 2.0; break; }
-    case 'uwHouse': { const S = interior('uwHouse', 36, 115, 0, 1.05, 0.62, '#62b4dc', 0.96, 'night'); sun.color.set('#80c8e8'); S.warmL.intensity = 5.2; S.coolL.intensity = 3.0; break; }
-    case 'uwHome':  { const S = interior('uwHome',  40, 125, 0, 1.45, 0.82, '#ffe4be', 0.96, 'day');   sun.color.set('#ffe2b4'); S.warmL.intensity = 5.0; S.coolL.intensity = 2.0; break; }
-    case 'uwBath':  { const S = interior('uwBath',  40, -25, 0, 1.65, 0.88, '#e8f6ff', 0.96, 'day');   sun.color.set('#fff2dc'); S.warmL.intensity = 4.4; S.coolL.intensity = 2.8; break; }
-    case 'uwPlaza': { const S = interior('uwPlaza', 44, -40, 1, 2.35, 0.90, '#ffe8be', 0.96, 'day');   sun.color.set('#ffe0a8'); S.warmL.intensity = 5.0; S.coolL.intensity = 2.4; break; }
-    case 'uwPipe':  { const S = interior('uwPipe',  36, 115, 0, 0.95, 0.56, '#48a4c8', 0.96, 'night'); sun.color.set('#62b8d8'); S.warmL.intensity = 3.2; S.coolL.intensity = 3.4; break; }
+    case 'p3Lake':  { const S = interior('p3Lake',  40, 120, 0, 1.35, 0.80, '#88e8ff', 0.96, 'day');   sun.color.set('#b8f4ff'); scene.fog = new THREE.FogExp2('#125c78', 0.055); S.warmL.intensity = 4.6; S.coolL.intensity = 3.4; break; }
+    case 'p3Dock':  { const S = interior('p3Dock',  42, -35, 1, 2.25, 0.85, '#ffe0a8', 0.96, 'day');   sun.color.set('#ffd492'); scene.fog = new THREE.FogExp2('#d8c49e', 0.018); S.warmL.intensity = 4.6; S.coolL.intensity = 2.4; break; }
+    case 'p3House': { const S = interior('p3House', 36, 115, 0, 1.05, 0.62, '#62b4dc', 0.96, 'night'); sun.color.set('#78c0e4'); scene.fog = new THREE.FogExp2('#082e44', 0.072); S.warmL.intensity = 5.8; S.coolL.intensity = 3.4; break; }
   }
 }
 
@@ -6056,86 +6052,421 @@ for (const k in C9) if (!C9[k].root.parent) scene.add(C9[k].root);
 for (const k in C9) C9[k].root.visible = false;
 P9.bruises = P9.addBruises(C9.lornaR); P9.lany = [P9.lanyard(C9.cc1), P9.lanyard(C9.cc2, '#c8302a'), P9.lanyard(C9.cc3)];
 
-// ================= FULL EPISODE: 7 HYBRID 3D STAGES + INTERACTIVE 3D PROPS =================
-const UW_LAKE  = 7200;
-const UW_DOCK  = 7400;
-const UW_HOUSE = 7600;
-const UW_HOME  = 7800;
-const UW_BATH  = 8000;
-const UW_PLAZA = 8200;
-const UW_PIPE  = 8400;
-const UW = {};
-window.BG_READY = false;
+// ================= 100% PURE 3D THREE.JS HIGH-DETAIL SETS (ZERO AI IMAGES) =================
+const P3_LAKE  = 7200;
+const P3_DOCK  = 7400;
+const P3_HOUSE = 7600;
+const P3 = {};
+window.BG_READY = true;
 
-// Preload all 7 stylized 3D backdrops before rendering begins
-UW.tex = {};
-{
-  const bgList = [
-    ['lake',  'bg_underwater_lake.jpg'],
-    ['dock',  'bg_lakeside_dock.jpg'],
-    ['house', 'bg_underwater_house.jpg'],
-    ['home',  'bg_filipino_home.jpg'],
-    ['bath',  'bg_bathroom_tub.jpg'],
-    ['plaza', 'bg_town_plaza.jpg'],
-    ['pipe',  'bg_dark_pipe.jpg'],
-  ];
-  let pending = bgList.length;
-  for (const [key, url] of bgList) {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const t = new THREE.Texture(img);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.minFilter = THREE.LinearFilter;
-    t.magFilter = THREE.LinearFilter;
-    img.onload = () => { t.needsUpdate = true; if (--pending <= 0) window.BG_READY = true; };
-    img.onerror = () => { if (--pending <= 0) window.BG_READY = true; };
-    img.src = url;
-    UW.tex[key] = t;
-  }
-}
-
-// Curved panoramic hybrid stage builder (tall 9.6m cylinder -> zero bottom edge seam)
-const mkUwStage = (name, ox, texKey, warmCol, warmI, coolCol, coolI) => {
-  const G = new THREE.Group();
-  G.position.set(ox, 0, 0);
-  scene.add(G);
-
-  const radius = 8.8;
-  const arc = Math.PI * 0.72;
-  const cyl = new THREE.CylinderGeometry(radius, radius, 9.6, 48, 1, true, Math.PI - arc / 2, arc);
-  const bgMat = new THREE.MeshBasicMaterial({ map: UW.tex[texKey], side: THREE.BackSide, toneMapped: false });
-  const bgMesh = new THREE.Mesh(cyl, bgMat);
-  bgMesh.position.set(0, 0.85, 2.6);
-  bgMesh.userData.noOutline = true;
-  bgMesh.userData.noAO = true;
-  G.add(bgMesh);
-
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2),
-    new THREE.ShadowMaterial({ opacity: 0.42 })
-  );
-  floor.position.set(0, 0.002, 0);
-  floor.receiveShadow = true;
-  floor.userData.noOutline = true;
-  G.add(floor);
-
-  const warmL = plight(G, 1.8, 2.4, 1.5, warmCol, warmI, 14);
-  const coolL = plight(G, -2.5, 2.2, 0.8, coolCol, coolI, 14);
-  SETS[name] = { g: G, ox, bgMesh, warmL, coolL, sky: () => {} };
-  G.visible = false;
-  return SETS[name];
+// --- Procedural High-Detail Canvas Textures ---
+const mkTexP3 = (w, h, fn, repX = 1, repY = 1) => {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  fn(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repX, repY);
+  return t;
 };
 
-mkUwStage('uwLake',  UW_LAKE,  'lake',  '#9eeeff', 3.4, '#36a8d6', 3.6);
-mkUwStage('uwDock',  UW_DOCK,  'dock',  '#ffd08a', 4.6, '#7ec4e8', 2.2);
-mkUwStage('uwHouse', UW_HOUSE, 'house', '#ffb454', 4.8, '#2c7aa8', 3.0);
-mkUwStage('uwHome',  UW_HOME,  'home',  '#ffd296', 4.8, '#88a8d8', 2.0);
-mkUwStage('uwBath',  UW_BATH,  'bath',  '#fff0d8', 4.4, '#92d8f0', 2.8);
-mkUwStage('uwPlaza', UW_PLAZA, 'plaza', '#ffe0a6', 5.0, '#78c4f0', 2.4);
-mkUwStage('uwPipe',  UW_PIPE,  'pipe',  '#58d8e8', 3.0, '#184e6e', 3.4);
+// Gradient sky/underwater dome texture
+const mkDomeP3 = (stops) => {
+  const t = mkTexP3(64, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    for (const [p, c] of stops) gr.addColorStop(p, c);
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(24, 32, 20),
+    new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false })
+  );
+  m.userData.noOutline = true;
+  m.userData.noAO = true;
+  return m;
+};
 
-// Matte material helper: prevents plastic specular glare on all characters
-UW.makeMatte = (c) => {
+// Rippled sandy lakebed texture
+const sandTexP3 = mkTexP3(256, 256, (g, w, h) => {
+  g.fillStyle = '#5c8484'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 8) {
+    g.fillStyle = y % 16 === 0 ? 'rgba(130,195,198,0.22)' : 'rgba(28,58,68,0.20)';
+    g.beginPath();
+    for (let x = 0; x <= w; x += 16) {
+      const yy = y + Math.sin(x * 0.05 + y * 0.1) * 3.5;
+      if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+    }
+    g.lineTo(w, y + 6); g.lineTo(0, y + 6); g.closePath(); g.fill();
+  }
+  for (let i = 0; i < 650; i++) {
+    g.fillStyle = i % 2 ? 'rgba(210,240,235,0.12)' : 'rgba(18,40,48,0.16)';
+    g.fillRect((i * 73) % w, (i * 137) % h, 2, 2);
+  }
+}, 5, 5);
+
+// Shimmering lake water surface texture
+const waterTexP3 = mkTexP3(256, 256, (g, w, h) => {
+  g.fillStyle = '#2e8da0'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) {
+    const x = (i * 53) % w, y = (i * 29) % h;
+    g.fillStyle = i % 3 === 0 ? 'rgba(195,245,255,0.28)' : 'rgba(18,78,96,0.24)';
+    g.beginPath();
+    g.ellipse(x, y, 24 + (i % 16), 3.5, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+}, 8, 8);
+
+// Weathered wood plank texture
+const woodTexP3 = mkTexP3(256, 256, (g, w, h) => {
+  g.fillStyle = '#8b6340'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 32) {
+    g.fillStyle = y % 64 === 0 ? 'rgba(60,36,18,0.16)' : 'rgba(215,175,128,0.12)';
+    g.fillRect(0, y, w, 30);
+    g.fillStyle = 'rgba(32,18,8,0.45)';
+    g.fillRect(0, y + 30, w, 2);
+  }
+  for (let i = 0; i < 180; i++) {
+    g.fillStyle = i % 2 ? 'rgba(48,28,12,0.14)' : 'rgba(230,192,145,0.10)';
+    g.fillRect((i * 41) % w, (i * 19) % h, 38 + (i % 40), 2);
+  }
+}, 2, 2);
+
+// Corrugated galvanized metal roof texture (yero)
+const yeroTexP3 = mkTexP3(128, 128, (g, w, h) => {
+  g.fillStyle = '#526874'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 12) {
+    g.fillStyle = 'rgba(190,220,235,0.22)'; g.fillRect(x, 0, 4, h);
+    g.fillStyle = 'rgba(22,34,42,0.34)'; g.fillRect(x + 6, 0, 5, h);
+  }
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = 'rgba(135,76,42,0.22)';
+    g.fillRect((i * 31) % w, (i * 47) % h, 14, 9);
+  }
+}, 3, 2);
+
+// Helper: undulating 3D terrain plane
+const mkBedP3 = (mat, size = 26, amp = 0.22) => {
+  const geo = new THREE.PlaneGeometry(size, size, 32, 32);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    // Keep center walking area nearly level so characters' feet stay grounded cleanly
+    const flat = Math.min(1, Math.max(0, (r - 1.8) / 3.2));
+    const h = (Math.sin(x * 0.55) * Math.cos(z * 0.48) * amp + Math.sin(x * 1.1 + z * 0.9) * amp * 0.35) * flat;
+    pos.setY(i, h);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat);
+  m.receiveShadow = true;
+  m.userData.noOutline = true;
+  return m;
+};
+
+// Helper: mossy 3D river rock
+const mkRockP3 = (G, x, y, z, sx, sy, sz, col = '#4a6462', rotY = 0) => {
+  const m = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.5, 1),
+    std({ color: col, roughness: 0.92, metalness: 0.0 })
+  );
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  m.rotation.set(0.2, rotY, 0.15);
+  m.castShadow = true; m.receiveShadow = true;
+  G.add(m);
+  return m;
+};
+
+// Helper: swaying 3D underwater kelp cluster
+P3.kelps = [];
+const mkKelpP3 = (G, x, z, h = 1.4, col = '#2a785e', ph = 0) => {
+  const kG = new THREE.Group();
+  kG.position.set(x, -0.05, z);
+  const mat = std({ color: col, roughness: 0.85, side: THREE.DoubleSide });
+  for (let i = 0; i < 3; i++) {
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.08, h * (0.75 + i * 0.18), 5), mat);
+    blade.scale.set(1.0, 1.0, 0.25);
+    blade.position.set((i - 1) * 0.08, h * 0.42, (i % 2 ? 0.04 : -0.04));
+    blade.rotation.z = (i - 1) * 0.14;
+    blade.userData.noOutline = true;
+    kG.add(blade);
+  }
+  G.add(kG);
+  P3.kelps.push({ g: kG, ph });
+};
+
+// Helper: 3D tropical palm / provincial tree
+const mkTreeP3 = (G, x, z, h = 3.2, isPalm = false) => {
+  const tG = new THREE.Group();
+  tG.position.set(x, 0, z);
+  const barkM = std({ color: '#6b4c32', roughness: 0.92 });
+  const leafM = std({ color: '#3b7c42', roughness: 0.84 });
+  const leafLt = std({ color: '#569c4e', roughness: 0.82 });
+  if (isPalm) {
+    put(new THREE.CylinderGeometry(0.11, 0.18, h, 8), barkM, 0, h / 2, 0, tG).rotation.z = 0.08;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const fr = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.55, 5), i % 2 ? leafM : leafLt);
+      fr.scale.set(1.0, 1.0, 0.18);
+      fr.position.set(Math.cos(a) * 0.65 - 0.12, h - 0.08, Math.sin(a) * 0.65);
+      fr.rotation.set(Math.sin(a) * 1.15, -a, -Math.cos(a) * 1.15);
+      tG.add(fr);
+    }
+  } else {
+    put(new THREE.CylinderGeometry(0.16, 0.24, h * 0.55, 8), barkM, 0, h * 0.27, 0, tG);
+    for (const [cx, cy, cz, r, m] of [
+      [0, h * 0.72, 0, 1.15, leafM],
+      [-0.65, h * 0.62, 0.25, 0.85, leafLt],
+      [0.65, h * 0.65, -0.2, 0.88, leafM],
+      [0.1, h * 0.95, 0.15, 0.75, leafLt],
+    ]) {
+      put(new THREE.DodecahedronGeometry(r, 1), m, cx, cy, cz, tG);
+    }
+  }
+  G.add(tG);
+};
+
+// =========================================================================
+// STAGE 1: PURE 3D SUNLIT UNDERWATER LAKEBED (p3Lake)
+// =========================================================================
+{
+  const G = new THREE.Group(); G.position.set(P3_LAKE, 0, 0); scene.add(G);
+  G.add(mkDomeP3([[0, '#9cf4ff'], [0.32, '#2aa8c8'], [0.62, '#105875'], [1.0, '#072a3e']]));
+  G.add(mkBedP3(std({ map: sandTexP3, color: '#8ab8b8', roughness: 0.92 }), 28, 0.32));
+
+  // Overhead shimmering water surface ceiling
+  const surf = new THREE.Mesh(
+    new THREE.PlaneGeometry(26, 26).rotateX(Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: waterTexP3, color: '#9ef4ff', transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+  );
+  surf.position.set(0, 4.4, 0); surf.userData.noOutline = true; surf.userData.noAO = true;
+  G.add(surf);
+
+  // Volumetric 3D sunlit god-ray cones
+  const rayM = new THREE.MeshBasicMaterial({ color: '#b4f8ff', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide });
+  for (const [rx, rz, rad] of [[-2.4, -2.2, 0.95], [0.2, -2.8, 1.15], [2.5, -1.9, 0.85], [-1.1, -4.2, 1.2], [1.6, -4.5, 1.05]]) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, 5.4, 12, 1, true), rayM);
+    cone.position.set(rx, 2.2, rz);
+    cone.rotation.z = -0.18;
+    cone.userData.noOutline = true; cone.userData.noAO = true;
+    G.add(cone);
+  }
+
+  // Mossy boulders & river rocks
+  for (const [x, y, z, sx, sy, sz, c, ry] of [
+    [-2.8, 0.18, -1.8, 1.4, 0.75, 1.1, '#3d5e60', 0.4],
+    [2.6, 0.22, -2.1, 1.6, 0.85, 1.2, '#446868', 1.2],
+    [-1.9, 0.10, -3.6, 2.2, 1.1, 1.5, '#2b4a52', 0.8],
+    [1.8, 0.15, -4.2, 2.5, 1.25, 1.6, '#26444c', 2.1],
+    [-3.6, 0.12, 0.2, 1.1, 0.55, 0.9, '#4c6d6a', 0.3],
+    [3.2, 0.12, 0.4, 1.0, 0.52, 0.85, '#466866', 1.7],
+    [-0.9, 0.05, -2.3, 0.55, 0.32, 0.48, '#537674', 0.9],
+    [1.2, 0.05, -1.9, 0.62, 0.36, 0.52, '#4c706e', 2.4],
+  ]) mkRockP3(G, x, y, z, sx, sy, sz, c, ry);
+
+  // Swaying 3D kelp forest framing left/right/back
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 1.4 - Math.PI * 0.7;
+    const rad = 2.4 + (i % 4) * 1.15;
+    mkKelpP3(G, Math.sin(a) * rad * 1.25, -Math.cos(a) * rad - 0.8, 1.1 + (i % 5) * 0.32, i % 2 ? '#236e58' : '#2e8868', i * 0.9);
+  }
+
+  const warmL = plight(G, 1.2, 3.4, 1.4, '#aaf4ff', 4.6, 16);
+  const coolL = plight(G, -2.2, 2.0, 1.0, '#30a4cc', 3.4, 16);
+  SETS.p3Lake = { g: G, ox: P3_LAKE, warmL, coolL, surf, sky: () => {} };
+  G.visible = false;
+}
+
+// =========================================================================
+// STAGE 2: PURE 3D GOLDEN PROVINCIAL LAKESIDE DOCK (p3Dock)
+// =========================================================================
+{
+  const G = new THREE.Group(); G.position.set(P3_DOCK, 0, 0); scene.add(G);
+  G.add(mkDomeP3([[0, '#4a98d4'], [0.36, '#8ac6e4'], [0.54, '#f6d298'], [0.70, '#e8a86a'], [1.0, '#2a6b7a']]));
+
+  // Glowing afternoon sun disc in the background sky
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff3c4', fog: false }));
+  sunDisc.position.set(-7.5, 5.2, -16.5); sunDisc.userData.noOutline = true; sunDisc.userData.noAO = true;
+  G.add(sunDisc);
+
+  // Expansive shimmering 3D lake water surface at y = -0.32
+  const lakeW = new THREE.Mesh(
+    new THREE.PlaneGeometry(42, 34).rotateX(-Math.PI / 2),
+    std({ map: waterTexP3, color: '#45a8b8', roughness: 0.25, metalness: 0.12 })
+  );
+  lakeW.position.set(-3.0, -0.32, -4.0);
+  lakeW.receiveShadow = true; lakeW.userData.noOutline = true;
+  G.add(lakeW);
+
+  // Layered distant provincial mountains / hills across the lake
+  const hillM1 = std({ color: '#4c7a62', roughness: 0.95 });
+  const hillM2 = std({ color: '#648e78', roughness: 0.95 });
+  for (const [hx, hy, hz, sx, sy, sz, m] of [
+    [-9.0, -0.5, -14.0, 7.5, 3.6, 4.0, hillM2],
+    [-1.5, -0.5, -15.5, 9.0, 4.4, 4.2, hillM2],
+    [6.5,  -0.5, -13.5, 7.2, 3.4, 3.8, hillM1],
+    [-4.5, -0.5, -11.5, 5.5, 2.2, 3.2, hillM1],
+  ]) {
+    const hm = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 7), m);
+    hm.position.set(hx, hy + sy * 0.4, hz); hm.scale.set(sx, sy, sz);
+    hm.userData.noOutline = true;
+    G.add(hm);
+  }
+
+  // Grassy shoreline bank on the RIGHT side (x > 1.7)
+  const grassM = std({ color: '#4e8442', roughness: 0.94 });
+  const bank = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 0.9, 14), grassM);
+  bank.position.set(4.8, -0.25, -0.8); bank.scale.set(1.1, 1.0, 2.4);
+  bank.receiveShadow = true; bank.userData.noOutline = true;
+  G.add(bank);
+
+  // Real 3D Weathered Wooden Dock (runs from right shore x = +2.4 out to left lake edge x = -0.75!)
+  const plankM = std({ map: woodTexP3, color: '#a87c52', roughness: 0.86 });
+  const postM  = std({ map: woodTexP3, color: '#6b492c', roughness: 0.90 });
+  const dockG = new THREE.Group();
+  G.add(dockG);
+
+  // Individual wooden planks with tiny gaps + subtle height variation (top surface at y = 0.0!)
+  for (let i = 0; i < 16; i++) {
+    const px = -0.68 + i * 0.21;
+    const pl = put(new RoundedBoxGeometry(0.185, 0.06, 1.95, 2, 0.01), plankM, px, -0.03 + (i % 2) * 0.004, -0.1, dockG);
+    pl.receiveShadow = true;
+  }
+  // Support stringer beams underneath planks
+  put(box(3.35, 0.12, 0.14), postM, 0.92, -0.12, -0.82, dockG);
+  put(box(3.35, 0.12, 0.14), postM, 0.92, -0.12,  0.62, dockG);
+  // Sturdy wooden pilings plunging into the lake water + rope wraps
+  for (const [px, pz] of [[-0.65, -0.92], [-0.65, 0.72], [0.55, -0.92], [0.55, 0.72], [1.75, -0.92], [1.75, 0.72]]) {
+    put(new THREE.CylinderGeometry(0.085, 0.095, 1.35, 10), postM, px, 0.08, pz, dockG);
+    // Coiled rope ring near top of front/end pilings
+    if (px < 0.8) put(new THREE.TorusGeometry(0.095, 0.022, 6, 14).rotateX(Math.PI / 2), std({ color: '#c4a676', roughness: 0.92 }), px, 0.56, pz, dockG);
+  }
+  // Rustic bamboo back railing along the far side of the dock (z = -0.92)
+  const bamM = std({ color: '#9c8a52', roughness: 0.84 });
+  put(new THREE.CylinderGeometry(0.032, 0.032, 2.55, 8).rotateZ(Math.PI / 2), bamM, 0.55, 0.62, -0.92, dockG);
+  put(new THREE.CylinderGeometry(0.028, 0.028, 2.55, 8).rotateZ(Math.PI / 2), bamM, 0.55, 0.34, -0.92, dockG);
+
+  // Wooden "BAWAL LUMANGOY" warning sign near the shore end of the dock
+  put(new THREE.CylinderGeometry(0.04, 0.045, 1.25, 8), postM, 1.92, 0.55, -0.82, G);
+  put(new RoundedBoxGeometry(0.68, 0.34, 0.04, 2, 0.01), std({ color: '#c9a672', roughness: 0.88 }), 1.92, 1.05, -0.78, G);
+
+  // Floating 3D lily pads on the lake
+  const padM = std({ color: '#3b8c48', roughness: 0.82 });
+  for (const [lx, lz, r] of [[-2.1, -1.6, 0.24], [-1.7, -1.9, 0.18], [-2.8, 0.4, 0.26], [-1.4, 1.2, 0.20], [0.8, -2.5, 0.25]]) {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.018, 14, 1, false, 0.2, Math.PI * 1.85), padM);
+    pad.position.set(lx, -0.30, lz); pad.rotation.y = lx * 2;
+    G.add(pad);
+  }
+
+  // Lush 3D tropical palm & canopy trees along the right shoreline
+  mkTreeP3(G, 3.6, -2.8, 3.8, true);
+  mkTreeP3(G, 5.2, -1.2, 3.4, false);
+  mkTreeP3(G, 2.9, -4.4, 3.2, false);
+  mkTreeP3(G, -5.8, -6.5, 4.0, true);
+
+  const warmL = plight(G, -2.2, 3.2, 2.2, '#ffd696', 4.6, 18);
+  const coolL = plight(G, 2.6, 2.4, 1.2, '#86ccf0', 2.4, 18);
+  SETS.p3Dock = { g: G, ox: P3_DOCK, warmL, coolL, lakeW, sky: () => {} };
+  G.visible = false;
+}
+
+// =========================================================================
+// STAGE 3: PURE 3D MYSTERIOUS SALVAGED UNDERWATER HOUSE (p3House)
+// =========================================================================
+{
+  const G = new THREE.Group(); G.position.set(P3_HOUSE, 0, 0); scene.add(G);
+  G.add(mkDomeP3([[0, '#2a84a8'], [0.35, '#0e4866'], [0.70, '#072438'], [1.0, '#03121e']]));
+  G.add(mkBedP3(std({ map: sandTexP3, color: '#3b6472', roughness: 0.94 }), 28, 0.28));
+
+  // Real 3D Salvaged Underwater Shack at z = -1.65!
+  const shackG = new THREE.Group();
+  shackG.position.set(0.15, 0, -1.65);
+  shackG.rotation.y = -0.14;
+  G.add(shackG);
+
+  const wallM = std({ map: woodTexP3, color: '#5c4636', roughness: 0.92 });
+  const trimM = std({ color: '#3b2c22', roughness: 0.90 });
+  const roofM = std({ map: yeroTexP3, color: '#4c6674', roughness: 0.78 });
+
+  // Main cabin body + rustic wooden corner posts
+  put(new RoundedBoxGeometry(3.4, 2.25, 2.2, 2, 0.04), wallM, 0, 1.12, 0, shackG);
+  for (const [cx, cz] of [[-1.68, 1.08], [1.68, 1.08], [-1.68, -1.08], [1.68, -1.08]]) {
+    put(box(0.14, 2.35, 0.14), trimM, cx, 1.16, cz, shackG);
+  }
+  // Slanted corrugated metal roof + overhang eaves
+  const roof = put(new RoundedBoxGeometry(3.95, 0.12, 2.85, 2, 0.02), roofM, 0, 2.38, 0.08, shackG);
+  roof.rotation.x = 0.14;
+
+  // Rustic wooden doorway on the right side
+  put(box(0.86, 1.65, 0.08), trimM, 0.92, 0.84, 1.10, shackG);
+  put(box(0.72, 1.54, 0.06), std({ color: '#261c15', roughness: 0.94 }), 0.92, 0.82, 1.12, shackG);
+
+  // REAL 3D CIRCULAR BICYCLE-WHEEL WINDOW (glowing warm amber light from inside!)
+  const winG = new THREE.Group();
+  winG.position.set(-0.55, 1.28, 1.12);
+  shackG.add(winG);
+  const glowGlassM = new THREE.MeshBasicMaterial({ color: '#ffc25c' });
+  put(new THREE.CircleGeometry(0.46, 24), glowGlassM, 0, 0, 0, winG, false);
+  // Metal bicycle rim + hub + 8 spokes
+  const rimM = std({ color: '#2e343a', roughness: 0.65, metalness: 0.35 });
+  put(new THREE.TorusGeometry(0.47, 0.036, 8, 28), rimM, 0, 0, 0.02, winG);
+  put(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 10).rotateX(Math.PI / 2), rimM, 0, 0, 0.02, winG);
+  for (let i = 0; i < 8; i++) {
+    const sp = put(new THREE.CylinderGeometry(0.008, 0.008, 0.92, 6), rimM, 0, 0, 0.025, winG);
+    sp.rotation.z = (i / 8) * Math.PI;
+  }
+
+  // Hanging glowing porch lantern + salvaged glass bottles
+  put(new THREE.CylinderGeometry(0.01, 0.01, 0.38, 6), rimM, 0.32, 2.02, 1.28, shackG);
+  put(new THREE.CylinderGeometry(0.09, 0.11, 0.22, 10), new THREE.MeshBasicMaterial({ color: '#ffbe55' }), 0.32, 1.78, 1.28, shackG, false);
+  put(new THREE.ConeGeometry(0.14, 0.09, 10), rimM, 0.32, 1.92, 1.28, shackG);
+
+  // Surrounding dark mossy boulders & kelp framing the underwater shack
+  for (const [x, y, z, sx, sy, sz, c, ry] of [
+    [-2.5, 0.20, -1.2, 1.4, 0.85, 1.1, '#26424c', 0.5],
+    [2.6,  0.18, -1.0, 1.3, 0.78, 1.0, '#294852', 1.4],
+    [-3.1, 0.15,  0.5, 1.1, 0.55, 0.9, '#2e4e58', 0.9],
+    [2.9,  0.14,  0.4, 1.0, 0.50, 0.85, '#2b4a54', 2.0],
+  ]) mkRockP3(G, x, y, z, sx, sy, sz, c, ry);
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1;
+    mkKelpP3(G, side * (2.1 + (i % 4) * 0.55), -2.4 + (i % 5) * 0.75, 1.2 + (i % 4) * 0.3, '#1c5448', i * 1.1);
+  }
+
+  // Real 3D Salvaged Underwater Armchair + Crate Side-Table + Teacup in front of shack!
+  const cushM = std({ color: '#3b4a42', roughness: 0.94, metalness: 0.0 });
+  const ch = new THREE.Group();
+  ch.position.set(0.45, 0, -0.25); ch.rotation.y = -0.35;
+  G.add(ch); P3.armchair = ch;
+  put(new RoundedBoxGeometry(0.68, 0.16, 0.62, 2, 0.03), cushM, 0, 0.40, 0, ch);
+  put(new RoundedBoxGeometry(0.72, 0.08, 0.66, 2, 0.015), wallM, 0, 0.28, 0, ch);
+  put(new RoundedBoxGeometry(0.66, 0.68, 0.14, 2, 0.03), cushM, 0, 0.80, -0.26, ch);
+  put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), wallM, -0.36, 0.52, -0.02, ch);
+  put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), wallM,  0.36, 0.52, -0.02, ch);
+  for (const [lx, lz] of [[-0.30, -0.26], [0.30, -0.26], [-0.30, 0.26], [0.30, 0.26]]) {
+    put(new THREE.CylinderGeometry(0.032, 0.024, 0.28, 8), wallM, lx, 0.14, lz, ch);
+  }
+  ch.visible = false;
+
+  const cr = new THREE.Group();
+  cr.position.set(-0.22, 0, 0.15); cr.rotation.y = 0.22;
+  G.add(cr); P3.crateTable = cr;
+  put(new RoundedBoxGeometry(0.42, 0.48, 0.42, 2, 0.02), wallM, 0, 0.24, 0, cr);
+  put(new THREE.CylinderGeometry(0.048, 0.038, 0.09, 14), std({ color: '#ece2cf', roughness: 0.55 }), 0.04, 0.525, 0.02, cr);
+  put(new THREE.CircleGeometry(0.038, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d48628' }), 0.04, 0.568, 0.02, cr, false);
+  cr.visible = false;
+
+  const warmL = plight(G, 0.2, 1.9, -0.2, '#ffb048', 5.8, 14);
+  const coolL = plight(G, -2.5, 2.2, 1.4, '#2474a2', 3.4, 16);
+  SETS.p3House = { g: G, ox: P3_HOUSE, warmL, coolL, sky: () => {} };
+  G.visible = false;
+}
+
+// Matte material helper
+P3.makeMatte = (c) => {
   c.root.traverse((m) => {
     if (!m.isMesh || !m.material) return;
     const mats = Array.isArray(m.material) ? m.material : [m.material];
@@ -6148,179 +6479,62 @@ UW.makeMatte = (c) => {
   });
 };
 
-// --- 1) Real 3D Yellow Umbrella Prop (can attach DIRECTLY to Maya's right hand or lie on dock!) ---
-UW.umbrella = (() => {
-  const G = new THREE.Group();
-  scene.add(G);
+// Upright Hand-Held Yellow Umbrella Prop
+P3.umbrella = (() => {
+  const G = new THREE.Group(); scene.add(G);
   const canopyM = std({ color: '#f4c828', roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide });
   const shaftM  = std({ color: '#4a3525', roughness: 0.85, metalness: 0.0 });
   const tipM    = std({ color: '#b5b8c0', roughness: 0.5, metalness: 0.3 });
-
-  // Origin (0,0,0) is the wooden grip handle so attaching to hand puts the grip RIGHT inside her palm!
   put(new THREE.CylinderGeometry(0.013, 0.013, 1.08, 8), shaftM, 0, 0.54, 0, G);
   put(new THREE.CylinderGeometry(0.005, 0.013, 0.12, 8), tipM, 0, 1.12, 0, G);
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.015, 8, 12, Math.PI), shaftM);
-  hook.position.set(0.052, -0.02, 0);
-  hook.rotation.z = Math.PI;
-  G.add(hook);
-
+  hook.position.set(0.052, -0.02, 0); hook.rotation.z = Math.PI; G.add(hook);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.58, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), canopyM);
-  dome.position.set(0, 0.86, 0);
-  dome.scale.set(1.0, 0.50, 1.0);
-  dome.castShadow = true;
-  G.add(dome);
-
+  dome.position.set(0, 0.86, 0); dome.scale.set(1.0, 0.50, 1.0); dome.castShadow = true; G.add(dome);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.014, 6, 18), std({ color: '#d8a414', roughness: 0.8 }));
-  rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 0.89, 0);
-  G.add(rim);
-
+  rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.89, 0); G.add(rim);
   G.visible = false;
   return G;
 })();
 
-// Helper: attach umbrella cleanly into Maya's right hand (upright canopy cleanly above her head!)
-UW.attachUmbrella = (charObj) => {
+P3.attachUmbrella = (charObj) => {
   const handG = (charObj.hands8 && charObj.hands8[1]) ? charObj.hands8[1].G : charObj.hand;
-  if (UW.umbrella.parent !== handG) handG.add(UW.umbrella);
-  UW.umbrella.visible = true;
-  // +1.79 rad rotates local +Y straight UP (+worldY) from Maya's 'hold' hand pose!
-  UW.umbrella.position.set(0.02, -0.02, 0.04);
-  UW.umbrella.rotation.set(1.79, 0.0, 0.06);
-  UW.umbrella.scale.set(0.95, 0.95, 0.95);
+  if (P3.umbrella.parent !== handG) handG.add(P3.umbrella);
+  P3.umbrella.visible = true;
+  P3.umbrella.position.set(0.02, -0.02, 0.04);
+  P3.umbrella.rotation.set(1.79, 0.0, 0.06);
+  P3.umbrella.scale.set(0.95, 0.95, 0.95);
 };
 
-// Helper: drop umbrella onto world coordinates (e.g. wooden dock planks)
-UW.dropUmbrella = (x, y, z, rx = 1.38, ry = -0.5, rz = -0.65) => {
-  if (UW.umbrella.parent !== scene) scene.add(UW.umbrella);
-  UW.umbrella.visible = true;
-  UW.umbrella.position.set(x, y, z);
-  UW.umbrella.rotation.set(rx, ry, rz);
-  UW.umbrella.scale.set(1, 1, 1);
+P3.dropUmbrella = (x, y, z, rx = 1.48, ry = -0.5, rz = -0.65) => {
+  if (P3.umbrella.parent !== scene) scene.add(P3.umbrella);
+  P3.umbrella.visible = true;
+  P3.umbrella.position.set(x, y, z);
+  P3.umbrella.rotation.set(rx, ry, rz);
+  P3.umbrella.scale.set(1, 1, 1);
 };
 
-// --- 2) Real 3D Salvaged Underwater Armchair + Teacup (in uwHouse) ---
-{
-  const woodM = std({ map: tex(plankWallC, 1.2, 1.2), color: '#6e523a', roughness: 0.88, metalness: 0.0 });
-  const cushM = std({ color: '#3b4a42', roughness: 0.94, metalness: 0.0 });
-  const ch = new THREE.Group();
-  ch.position.set(0.45, 0, -0.25);
-  ch.rotation.y = -0.35;
-  SETS.uwHouse.g.add(ch);
-  UW.armchair = ch;
-
-  put(new RoundedBoxGeometry(0.68, 0.16, 0.62, 2, 0.03), cushM, 0, 0.40, 0, ch);
-  put(new RoundedBoxGeometry(0.72, 0.08, 0.66, 2, 0.015), woodM, 0, 0.28, 0, ch);
-  put(new RoundedBoxGeometry(0.66, 0.68, 0.14, 2, 0.03), cushM, 0, 0.80, -0.26, ch);
-  put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), woodM, -0.36, 0.52, -0.02, ch);
-  put(new RoundedBoxGeometry(0.10, 0.26, 0.62, 2, 0.02), woodM, 0.36, 0.52, -0.02, ch);
-  for (const [lx, lz] of [[-0.30, -0.26], [0.30, -0.26], [-0.30, 0.26], [0.30, 0.26]]) {
-    put(new THREE.CylinderGeometry(0.032, 0.024, 0.28, 8), woodM, lx, 0.14, lz, ch);
-  }
-  ch.visible = false;
-
-  const cr = new THREE.Group();
-  cr.position.set(-0.22, 0, 0.15);
-  cr.rotation.y = 0.22;
-  SETS.uwHouse.g.add(cr);
-  UW.crateTable = cr;
-  put(new RoundedBoxGeometry(0.42, 0.48, 0.42, 2, 0.02), woodM, 0, 0.24, 0, cr);
-  put(new THREE.CylinderGeometry(0.048, 0.038, 0.09, 14), std({ color: '#ece2cf', roughness: 0.55 }), 0.04, 0.525, 0.02, cr);
-  put(new THREE.CircleGeometry(0.038, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d48628' }), 0.04, 0.568, 0.02, cr, false);
-  cr.visible = false;
-}
-
-// --- 3) Real 3D Wooden Dining Table + Sinigang Bowl (in uwHome) ---
-{
-  const woodM = std({ map: tex(plankWallC, 1.2, 1.2), color: '#7a5233', roughness: 0.86, metalness: 0.0 });
-  const tb = new THREE.Group();
-  tb.position.set(0.0, 0, 0.25);
-  SETS.uwHome.g.add(tb);
-  UW.homeTable = tb;
-  put(new RoundedBoxGeometry(1.85, 0.07, 0.92, 2, 0.015), woodM, 0, 0.72, 0, tb);
-  for (const [lx, lz] of [[-0.82, -0.38], [0.82, -0.38], [-0.82, 0.38], [0.82, 0.38]]) {
-    put(box(0.06, 0.72, 0.06), woodM, lx, 0.36, lz, tb);
-  }
-  // Sinigang / Champorado serving bowl
-  put(new THREE.CylinderGeometry(0.15, 0.09, 0.11, 16), std({ color: '#e8e2d6', roughness: 0.55 }), 0, 0.80, 0, tb);
-  put(new THREE.CircleGeometry(0.135, 14).rotateX(-Math.PI / 2), std({ color: '#d98c3a', roughness: 0.4 }), 0, 0.85, 0, tb, false);
-  tb.visible = false;
-}
-
-// --- 4) Real 3D Golden Wedding Ring + Giant Catfish (Inday) + Blue Bathtub ---
-UW.ring = (() => {
-  const m = new THREE.Mesh(
-    new THREE.TorusGeometry(0.065, 0.016, 10, 24),
-    std({ color: '#ffd448', roughness: 0.28, metalness: 0.75 })
-  );
-  scene.add(m);
-  m.visible = false;
-  return m;
-})();
-
-UW.catfish = (() => {
-  const G = new THREE.Group();
-  scene.add(G);
-  const bodyM = std({ color: '#3b4a4e', roughness: 0.82 });
-  const bellyM = std({ color: '#7a8a88', roughness: 0.86 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), bodyM);
-  body.scale.set(2.1, 0.75, 0.85);
-  G.add(body);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 8), bodyM);
-  tail.rotation.z = -Math.PI / 2;
-  tail.position.set(-0.76, 0, 0);
-  G.add(tail);
-  // Whiskers
-  for (const sz of [-0.14, 0.14]) {
-    put(new THREE.CylinderGeometry(0.009, 0.004, 0.42, 6), bellyM, 0.62, -0.04, sz, G).rotation.z = 1.25;
-  }
-  // Glowing eyes
-  for (const sz of [-0.14, 0.14]) {
-    put(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: '#f6d860' }), 0.48, 0.09, sz, G);
-  }
-  G.visible = false;
-  return G;
-})();
-
-UW.tub = (() => {
-  const G = new THREE.Group();
-  scene.add(G);
-  const tubM = std({ color: '#6ba8c9', roughness: 0.65 });
-  put(new RoundedBoxGeometry(1.18, 0.48, 0.68, 3, 0.08), tubM, 0, 0.24, 0, G);
-  put(new RoundedBoxGeometry(1.06, 0.05, 0.56, 2, 0.02), std({ color: '#a8e2f8', roughness: 0.4 }), 0, 0.46, 0, G);
-  G.visible = false;
-  return G;
-})();
-
-// --- 5) Animated 3D Rising Bubbles Pool ---
-UW.bubbles = (() => {
-  const G = new THREE.Group();
-  scene.add(G);
-  const bMat = new THREE.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.48, depthWrite: false });
+// Animated 3D Rising Bubbles + Kelp Sway + Water Drift
+P3.bubbles = (() => {
+  const G = new THREE.Group(); scene.add(G);
+  const bMat = new THREE.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.52, depthWrite: false });
   const list = [];
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 36; i++) {
     const r = 0.018 + (i % 5) * 0.012;
     const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), bMat);
-    m.userData.noOutline = true;
-    m.userData.noAO = true;
+    m.userData.noOutline = true; m.userData.noAO = true;
     G.add(m);
-    list.push({
-      m,
-      bx: ((i * 1.37) % 3.8) - 1.9,
-      bz: ((i * 0.93) % 2.4) - 1.1,
-      sp: 0.42 + (i % 7) * 0.11,
-      ph: i * 1.7,
-    });
+    list.push({ m, bx: ((i * 1.37) % 4.4) - 2.2, bz: ((i * 0.93) % 2.8) - 1.4, sp: 0.44 + (i % 7) * 0.11, ph: i * 1.7 });
   }
   G.visible = false;
   return {
     g: G,
     update(ox, T, boostX = null, boostY = 0.8) {
-      G.visible = true;
-      G.position.set(ox, 0, 0);
+      G.visible = true; G.position.set(ox, 0, 0);
+      for (const k of P3.kelps) k.g.rotation.z = Math.sin(T * 1.35 + k.ph) * 0.11;
       for (let i = 0; i < list.length; i++) {
         const b = list[i];
-        const y = ((T * b.sp + b.ph) % 2.75) + 0.08;
+        const y = ((T * b.sp + b.ph) % 3.1) + 0.08;
         let x = b.bx + Math.sin(T * 2.2 + b.ph) * 0.08;
         let z = b.bz + Math.cos(T * 1.7 + b.ph) * 0.06;
         if (boostX !== null && i < 8) {
@@ -6336,8 +6550,8 @@ UW.bubbles = (() => {
   };
 })();
 
-// ================= FULL UNDERWATER EPISODE CAST (9 characters, matte + seamless wrist) =================
-const CUW = {
+// ================= PURE 3D TEST CAST (Matte + Seamless Wrists + Fixed Arms) =================
+const CP3 = {
   nico: person({
     outfit: 'tee', top: '#2c6f94', pants: '#232833',
     hair: 'spiky', hairCol: '#14110f', eyes: 'alert',
@@ -6356,109 +6570,43 @@ const CUW = {
     skin: '#b88563', nose: 'wide',
     shoe: '#3d332a', sole: '#26201a', seed: 403
   }),
-  mama: person({
-    female: true, outfit: 'duster', top: '#b8687a',
-    hair: 'bun', hairCol: '#241a14', eyes: 'inosente',
-    skin: '#d8a27d', nose: 'button',
-    shoe: '#8a684a', seed: 404
-  }),
-  papa: person({
-    outfit: 'polo', top: '#3a6a8a', pants: '#3a342c',
-    hair: 'sidepart', hairCol: '#1e1814', mustache: true, eyes: 'round',
-    skin: '#c48d68', nose: 'bulb',
-    shoe: '#4c3624', seed: 405
-  }),
-  tommy: person({
-    outfit: 'tee', top: '#d64538', pants: '#344460', pantsStyle: 'shorts',
-    hair: 'kulot', hairCol: '#1a1410', eyes: 'inosente',
-    skin: '#cf9670', nose: 'button', sc: 0.70, hs: 1.15,
-    shoe: '#f0eee8', seed: 406
-  }),
-  danny: person({
-    outfit: 'tee', top: '#3d8a5a', pants: '#2c3038', pantsStyle: 'shorts',
-    hair: 'short', hairCol: '#181412', eyes: 'round',
-    skin: '#d49d76', nose: 'button', sc: 0.84, hs: 1.06,
-    shoe: '#e0dcd2', seed: 407
-  }),
-  aleng: person({
-    female: true, outfit: 'blouse', top: '#4a5a78', topLow: '#242a38',
-    hair: 'bun', hairCol: '#2e241e', eyes: 'masungit',
-    skin: '#d09b75', nose: 'pointy',
-    shoe: '#2a2a30', seed: 408
-  }),
-  mangpiko: person({
-    outfit: 'sando', top: '#e8e4da', pants: '#3c4a3c', pantsStyle: 'shorts',
-    hair: 'lolo', hairCol: '#8e8c88', eyes: 'round',
-    skin: '#bd8862', nose: 'bulb',
-    shoe: '#6a523e', seed: 409
-  }),
 };
 
-for (const k in CUW) {
-  UW.makeMatte(CUW[k]);
-  scene.add(CUW[k].root);
-  CUW[k].root.visible = false;
+for (const k in CP3) {
+  P3.makeMatte(CP3[k]);
+  scene.add(CP3[k].root);
+  CP3[k].root.visible = false;
 }
 
-const hideUW = () => {
-  for (const k in CUW) CUW[k].root.visible = false;
-  if (UW.umbrella.parent !== scene) scene.add(UW.umbrella);
-  UW.umbrella.visible = false;
-  UW.armchair.visible = false;
-  UW.crateTable.visible = false;
-  UW.homeTable.visible = false;
-  UW.ring.visible = false;
-  UW.catfish.visible = false;
-  UW.tub.visible = false;
-  UW.bubbles.hide();
+const hideP3 = () => {
+  for (const k in CP3) CP3[k].root.visible = false;
+  if (P3.umbrella.parent !== scene) scene.add(P3.umbrella);
+  P3.umbrella.visible = false;
+  P3.armchair.visible = false;
+  P3.crateTable.visible = false;
+  P3.bubbles.hide();
 };
 
-const UL  = (x, y, z) => [UW_LAKE  + x, y, z];
-const UD  = (x, y, z) => [UW_DOCK  + x, y, z];
-const UH  = (x, y, z) => [UW_HOUSE + x, y, z];
-const UHM = (x, y, z) => [UW_HOME  + x, y, z];
-const UB  = (x, y, z) => [UW_BATH  + x, y, z];
-const UP  = (x, y, z) => [UW_PLAZA + x, y, z];
-const UPI = (x, y, z) => [UW_PIPE  + x, y, z];
+const PL = (x, y, z) => [P3_LAKE  + x, y, z];
+const PD = (x, y, z) => [P3_DOCK  + x, y, z];
+const PH3 = (x, y, z) => [P3_HOUSE + x, y, z];
 
-// ================= FULL 10:47 UNDERWATER EPISODE (33 CINEMATIC SHOTS, ZERO GHOSTING CUTS) =================
+// ================= PURE 3D UPGRADED 23s HOOK TEST (ZERO AI BACKDROPS, TRUE 3D PARALLAX) =================
 SH.length = 0;
 
-const lerpU = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
-const smU = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-const mixU = (a, b, u) => a.map((v, k) => lerpU(v, b[k], u));
-const povU = (p, l, f = 44) => { camera.position.set(...p); camera.lookAt(...l); camera.fov = f; camera.updateProjectionMatrix(); };
-const wobU = (amp, sp = 1) => {
+const lerpP = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+const smP = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const mixP = (a, b, u) => a.map((v, k) => lerpP(v, b[k], u));
+const povP = (p, l, f = 44) => { camera.position.set(...p); camera.lookAt(...l); camera.fov = f; camera.updateProjectionMatrix(); };
+const wobP = (amp, sp = 1) => {
   camera.rotateZ(Math.sin(F * 0.042 * sp) * amp);
   camera.rotateX(Math.sin(F * 0.032 * sp + 1) * amp * 0.6);
 };
-const fadeU = (a, col = '#000') => {
+const fadeP = (a, col = '#000') => {
   if (a > 0.003) OV.push(() => { O.globalAlpha = Math.min(1, a); O.fillStyle = col; O.fillRect(0, 0, 1920, 1080); O.globalAlpha = 1; });
 };
 
-const waterTintOV = (T, deep = false) => {
-  OV.push(() => {
-    O.save();
-    const grd = O.createRadialGradient(960, 480, 260, 960, 540, 1180);
-    grd.addColorStop(0, deep ? 'rgba(18, 65, 92, 0.06)' : 'rgba(40, 185, 215, 0.07)');
-    grd.addColorStop(1, deep ? 'rgba(4, 18, 30, 0.42)' : 'rgba(8, 52, 76, 0.28)');
-    O.fillStyle = grd;
-    O.fillRect(0, 0, 1920, 1080);
-    O.globalAlpha = deep ? 0.05 : 0.09;
-    O.fillStyle = '#9cf2ff';
-    for (let i = 0; i < 4; i++) {
-      const rx = 280 + i * 420 + Math.sin(T * 1.1 + i * 1.8) * 55;
-      O.beginPath();
-      O.moveTo(rx - 90, 0); O.lineTo(rx + 60, 0);
-      O.lineTo(rx + 210, 720); O.lineTo(rx - 20, 720);
-      O.closePath(); O.fill();
-    }
-    O.restore();
-  });
-};
-
-// Auto-measured HUD badge (zero text overflow)
-const uwBadgeOV = (txt, sub, k, accent = '#38d2e8') => {
+const p3BadgeOV = (txt, sub, k, accent = '#38d2e8') => {
   if (k <= 0.01) return;
   OV.push(() => {
     O.save();
@@ -6480,441 +6628,90 @@ const uwBadgeOV = (txt, sub, k, accent = '#38d2e8') => {
   });
 };
 
-const resetU = () => { hideUW(); hide9(); };
-// Clean crisp cuts ONLY (no ghosting 'dip' crossfade!)
-const shU = (start, cs, fn) => shot(start, cs, (t, T) => { resetU(); fn(t, T); });
+const resetP = () => { hideP3(); hide9(); };
+const shP = (start, cs, fn) => shot(start, cs, (t, T) => { resetP(); fn(t, T); });
 
-// ==================== ACT 0: COLD OPEN HOOK (00:00 - 00:23.2) ====================
-shU(0.0, 'uwLake', (t, T) => {
-  const u = smU(T / 2.55);
-  CUW.nico.root.visible = true;
+// SHOT 0 (0.00 - 2.55s): Pure 3D Underwater Lakebed — True 3D orbiting push-in around Nico!
+shP(0.0, 'p3Lake', (t, T) => {
+  const u = smP(T / 2.55);
+  CP3.nico.root.visible = true;
   const bob = 0.04 * Math.sin(T * 2.4);
-  A6(CUW.nico, { x: UW_LAKE, y: 0.05 + bob, z: -0.15, ry: 0.08, pose: 'stand', expr: 'smile', gaze: [0, 0.05], toff: 1 });
-  UW.bubbles.update(UW_LAKE, T, 0.0, 1.35);
-  povU(mixU(UL(0.18, 1.38, 2.35), UL(0.05, 1.35, 1.82), u), UL(0.0, 1.25 + bob, -0.15), 42);
-  wobU(0.004, 0.6); waterTintOV(T, false);
-  fadeU(1 - smU(T / 0.35));
+  A6(CP3.nico, { x: P3_LAKE, y: 0.04 + bob, z: 0.0, ry: 0.08, pose: 'stand', expr: 'smile', gaze: [0, 0.05], toff: 1 });
+  P3.bubbles.update(P3_LAKE, T, 0.0, 1.35);
+  // Real 3D camera parallax orbit!
+  povP(mixP(PL(0.85, 1.48, 2.55), PL(-0.25, 1.35, 1.85), u), PL(0.0, 1.25 + bob, 0.0), 43);
+  wobP(0.0035, 0.6);
+  fadeP(1 - smP(T / 0.35));
 });
 
-shU(2.55, 'uwDock', (t, T) => {
-  const u = smU((T - 2.55) / 3.10);
-  CUW.maya.root.visible = true;
+// SHOT 1A (2.55 - 5.65s): Pure 3D Lakeside Dock — Maya sprints along real 3D wooden planks & leaps into real 3D water!
+shP(2.55, 'p3Dock', (t, T) => {
+  const u = smP((T - 2.55) / 3.10);
+  waterTexP3.offset.x = T * 0.04;
+  CP3.maya.root.visible = true;
   const runEnd = 4.25;
   if (T < runEnd) {
-    const ru = smU((T - 2.55) / (runEnd - 2.55));
-    const mx = lerpU(1.45, -0.32, ru), mz = lerpU(0.15, -0.25, ru);
-    A6(CUW.maya, { x: UW_DOCK + mx, y: 0, z: mz, ry: -1.32, pose: 'walkHold', pp: { phase: (T - 2.55) * 3.2 }, expr: 'worried', gaze: [-0.15, -0.1], toff: 2 });
-    UW.attachUmbrella(CUW.maya);
+    const ru = smP((T - 2.55) / (runEnd - 2.55));
+    const mx = lerpP(1.55, -0.52, ru);
+    A6(CP3.maya, { x: P3_DOCK + mx, y: 0, z: -0.05, ry: -1.48, pose: 'walkHold', pp: { phase: (T - 2.55) * 3.2 }, expr: 'worried', gaze: [-0.15, -0.1], toff: 2 });
+    P3.attachUmbrella(CP3.maya);
   } else {
-    const ju = smU((T - runEnd) / 1.35);
-    const mx = lerpU(-0.32, -1.95, ju);
-    const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.65 ? (ju - 0.65) * 2.8 : 0);
-    const mz = lerpU(-0.25, -0.85, ju);
-    A6(CUW.maya, { x: UW_DOCK + mx, y: Math.max(-0.9, my), z: mz, ry: -1.35, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2 });
-    UW.dropUmbrella(UW_DOCK - 0.12, 0.24, -0.10);
+    const ju = smP((T - runEnd) / 1.35);
+    const mx = lerpP(-0.52, -2.15, ju);
+    const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.62 ? (ju - 0.62) * 2.9 : 0);
+    A6(CP3.maya, { x: P3_DOCK + mx, y: Math.max(-0.9, my), z: -0.15, ry: -1.48, pose: 'fall', expr: 'shock', gaze: [0, -0.25], toff: 2 });
+    P3.dropUmbrella(P3_DOCK - 0.25, 0.14, -0.18);
   }
-  povU(mixU(UD(0.45, 1.52, 3.15), UD(-0.35, 1.48, 2.75), u), UD(lerpU(0.35, -0.85, u), 1.05, -0.25), 46);
-  wobU(0.003, 0.8);
+  povP(mixP(PD(1.15, 1.58, 3.25), PD(-0.65, 1.48, 2.85), u), PD(lerpP(0.45, -1.05, u), 0.98, -0.15), 46);
+  wobP(0.003, 0.8);
 });
 
-shU(5.65, 'uwLake', (t, T) => {
-  const u = smU((T - 5.65) / 2.75);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
-  A6(CUW.nico, { x: UW_LAKE - 0.68, y: 0.04, z: -0.15, ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1 });
-  const my = lerpU(1.18, 0.26, u);
-  A6(CUW.maya, { x: UW_LAKE + 0.56, y: my, z: -0.25, ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3 });
-  UW.bubbles.update(UW_LAKE, T, 0.56, my + 0.25);
-  povU(mixU(UL(0.0, 1.38, 3.05), UL(0.0, 1.30, 2.65), u), UL(0.0, lerpU(1.32, 1.12, u), -0.2), 48);
-  wobU(0.005, 1.1); waterTintOV(T, false);
+// SHOT 1B (5.65 - 8.40s): Pure 3D Underwater Plunge — Maya plunges downward through 3D sunbeams & bubbles!
+shP(5.65, 'p3Lake', (t, T) => {
+  const u = smP((T - 5.65) / 2.75);
+  CP3.nico.root.visible = true; CP3.maya.root.visible = true;
+  A6(CP3.nico, { x: P3_LAKE - 0.68, y: 0.04, z: -0.1, ry: 0.68, pose: 'stand', expr: 'shock', gaze: [0.35, 0.4], toff: 1 });
+  const my = lerpP(1.18, 0.28, u);
+  A6(CP3.maya, { x: P3_LAKE + 0.56, y: my, z: -0.2, ry: -0.58, pose: 'fall', expr: 'scared', gaze: [-0.3, -0.25], toff: 3 });
+  P3.bubbles.update(P3_LAKE, T, 0.56, my + 0.25);
+  povP(mixP(PL(-0.35, 1.42, 3.15), PL(0.25, 1.30, 2.65), u), PL(0.0, lerpP(1.32, 1.12, u), -0.15), 48);
+  wobP(0.0045, 1.1);
 });
 
-shU(8.40, 'uwDock', (t, T) => {
-  const u = smU((T - 8.40) / 5.05);
-  CUW.maya.root.visible = true;
-  A6(CUW.maya, { x: UW_DOCK - 0.28, y: 0, z: -0.22, ry: lerpU(0.26, 0.10, u), pose: 'hold', expr: 'worried', gaze: [0.15, -0.15], toff: 4 });
-  UW.attachUmbrella(CUW.maya);
-  povU(mixU(UD(0.05, 1.48, 2.55), UD(-0.08, 1.42, 2.08), u), UD(-0.26, 1.24, -0.22), 43);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('ALLERGIC SA TUBIG?', 'BAWAL MABASA — KAHIT PATAK', smU((T - 8.75) / 0.4) * (1 - smU((T - 12.95) / 0.4)), '#f4c828');
+// SHOT 2 (8.40 - 13.45s): Pure 3D Lakeside Dock — Maya holding upright yellow umbrella with real 3D lake & palm trees behind!
+shP(8.40, 'p3Dock', (t, T) => {
+  const u = smP((T - 8.40) / 5.05);
+  waterTexP3.offset.x = T * 0.03;
+  CP3.maya.root.visible = true;
+  A6(CP3.maya, { x: P3_DOCK + 0.12, y: 0, z: -0.05, ry: lerpP(0.26, -0.10, u), pose: 'hold', expr: 'worried', gaze: [0.15, -0.12], toff: 4 });
+  P3.attachUmbrella(CP3.maya);
+  povP(mixP(PD(-0.35, 1.48, 2.65), PD(0.55, 1.44, 2.25), u), PD(0.12, 1.24, -0.05), 43);
+  wobP(0.0025, 0.5);
+  p3BadgeOV('ALLERGIC SA TUBIG?', 'BAWAL MABASA — KAHIT PATAK', smP((T - 8.75) / 0.4) * (1 - smP((T - 12.95) / 0.4)), '#f4c828');
 });
 
-shU(13.45, 'uwHouse', (t, T) => {
-  const u = smU((T - 13.45) / 4.65);
-  CUW.nico.root.visible = true;
-  const walkU = smU((T - 13.45) / 2.4), nx = lerpU(-1.45, -0.78, walkU), walking = walkU < 0.94;
-  A6(CUW.nico, { x: UW_HOUSE + nx, y: 0.02, z: 0.35, ry: walking ? 1.15 : 2.25, pose: walking ? 'walk' : 'stand', pp: walking ? { phase: (T - 13.45) * 1.6 } : undefined, expr: 'shock', gaze: [0.2, 0.15], toff: 5 });
-  UW.bubbles.update(UW_HOUSE, T, nx, 1.32);
-  povU(mixU(UH(-0.15, 1.52, 3.15), UH(0.05, 1.46, 2.45), u), UH(0.05, 1.25, -0.6), 46);
-  wobU(0.0035, 0.55); waterTintOV(T, true);
-  uwBadgeOV('ILALIM NG LAWA', 'SIKRETONG BAHAY SA PUTIKAN', smU((T - 14.0) / 0.45) * (1 - smU((T - 17.6) / 0.4)), '#ffae4a');
+// SHOT 3 (13.45 - 18.10s): Pure 3D Underwater House Reveal — Real 3D shack with glowing bicycle-wheel window & lantern!
+shP(13.45, 'p3House', (t, T) => {
+  const u = smP((T - 13.45) / 4.65);
+  CP3.nico.root.visible = true;
+  const walkU = smP((T - 13.45) / 2.4), nx = lerpP(-1.55, -0.82, walkU), walking = walkU < 0.94;
+  A6(CP3.nico, { x: P3_HOUSE + nx, y: 0.02, z: 0.55, ry: walking ? 1.15 : 2.35, pose: walking ? 'walk' : 'stand', pp: walking ? { phase: (T - 13.45) * 1.6 } : undefined, expr: 'shock', gaze: [0.2, 0.15], toff: 5 });
+  P3.bubbles.update(P3_HOUSE, T, nx, 1.32);
+  povP(mixP(PH3(-0.65, 1.56, 3.45), PH3(0.35, 1.48, 2.55), u), PH3(0.05, 1.22, -1.1), 46);
+  wobP(0.0035, 0.55);
+  p3BadgeOV('ILALIM NG LAWA', 'SIKRETONG BAHAY SA PUTIKAN', smP((T - 14.0) / 0.45) * (1 - smP((T - 17.6) / 0.4)), '#ffae4a');
 });
 
-shU(18.10, 'uwHouse', (t, T) => {
-  const u = smU((T - 18.10) / 5.10);
-  UW.armchair.visible = true; UW.crateTable.visible = true; CUW.lolo.root.visible = true;
-  const turnU = smU((T - 19.2) / 2.2);
-  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: lerpU(-0.48, -0.14, turnU), pose: 'sit', expr: 'serious', gaze: [lerpU(-0.2, 0.0, turnU), 0.0], toff: 6 });
-  UW.bubbles.update(UW_HOUSE, T, 0.45, 1.38);
-  povU(mixU(UH(0.18, 1.32, 2.05), UH(0.32, 1.26, 1.48), u), UH(0.42, 1.12, -0.22), lerpU(42, 36, u));
-  wobU(0.003, 0.55); waterTintOV(T, true);
-});
-
-// ==================== ACT 1: BATHTUB DISCOVERY & ODD JOBS (00:23.2 - 02:45) ====================
-shU(23.2, 'uwBath', (t, T) => {
-  const u = smU((T - 23.2) / 18.8);
-  CUW.mama.root.visible = true; CUW.tommy.root.visible = true; UW.tub.visible = true;
-  UW.tub.position.set(UW_BATH + 0.35, 0, -0.25);
-  A6(CUW.mama, { x: UW_BATH - 0.65, y: 0, z: -0.1, ry: 0.72, pose: T > 30 ? 'handsFace' : 'stand', expr: T > 30 ? 'shock' : 'worried', talk: T > 30, toff: 7 });
-  A6(CUW.tommy, { x: UW_BATH + 0.35, y: 0.12, z: -0.25, ry: -0.35, pose: 'floorSit', expr: 'smile', toff: 8 });
-  UW.bubbles.update(UW_BATH, T, 0.35, 0.45);
-  povU(mixU(UB(-0.25, 1.48, 2.75), UB(0.05, 1.38, 2.25), u), UB(-0.08, 1.05, -0.2), 45);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('2 YEARS OLD', 'NATUTULOG SA ILALIM NG TUBIG', smU((T - 24.5) / 0.5) * (1 - smU((T - 31.0) / 0.5)), '#5ad2f4');
-});
-
-shU(42.0, 'uwHome', (t, T) => {
-  const u = smU((T - 42.0) / 16.0);
-  UW.homeTable.visible = true; CUW.nico.root.visible = true; CUW.mama.root.visible = true;
-  A6(CUW.nico, { x: UW_HOME - 0.45, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.25, pose: 'sitTable', expr: 'neutral', toff: 9 });
-  A6(CUW.mama, { x: UW_HOME + 0.62, y: 0, z: -0.22, ry: -0.65, pose: 'stand', expr: 'worried', talk: true, toff: 10 });
-  povU(mixU(UHM(0.15, 1.45, 2.65), UHM(-0.08, 1.38, 2.15), u), UHM(0.0, 1.15, -0.25), 44);
-  wobU(0.002, 0.45);
-  uwBadgeOV('DIAGNOSIS NG DOKTOR', '"OKAY NAMAN. BORED LANG."', smU((T - 44.0) / 0.5) * (1 - smU((T - 52.0) / 0.5)), '#f4c828');
-});
-
-shU(58.0, 'uwPlaza', (t, T) => {
-  const u = smU((T - 58.0) / 24.0);
-  CUW.nico.root.visible = true; CUW.mangpiko.root.visible = true;
-  const nx = lerpU(-1.1, -0.15, smU((T - 58.0) / 6.0));
-  A6(CUW.nico, { x: UW_PLAZA + nx, y: 0, z: -0.15, ry: 0.75, pose: T < 64 ? 'walk' : 'stand', pp: { phase: T * 1.8 }, expr: 'neutral', toff: 11 });
-  A6(CUW.mangpiko, { x: UW_PLAZA + 0.72, y: 0, z: -0.2, ry: -0.82, pose: 'hold', expr: 'happy', talk: true, toff: 12 });
-  povU(mixU(UP(0.0, 1.52, 2.95), UP(0.22, 1.44, 2.35), u), UP(0.2, 1.18, -0.18), 45);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('SIDELINE SA BARANGAY', 'PUSTISO • SUSI • CELLPHONE SA POOL', smU((T - 60.0) / 0.5) * (1 - smU((T - 70.0) / 0.5)), '#38d2e8');
-});
-
-shU(82.0, 'uwHome', (t, T) => {
-  const u = smU((T - 82.0) / 20.0);
-  UW.homeTable.visible = true; CUW.nico.root.visible = true; CUW.tommy.root.visible = true;
-  A6(CUW.nico, { x: UW_HOME - 0.35, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.2, pose: 'sitTable', expr: 'smile', toff: 13 });
-  A6(CUW.tommy, { x: UW_HOME + 0.48, y: 0, z: -0.1, ry: -0.75, pose: 'pour', expr: 'happy', talk: true, toff: 14 });
-  povU(mixU(UHM(0.2, 1.42, 2.55), UHM(0.0, 1.35, 2.05), u), UHM(0.05, 1.05, -0.22), 44);
-  wobU(0.002, 0.45);
-  uwBadgeOV('SIKRETO SA BULSA', 'FISH FOOD MULA KAY TOTO', smU((T - 85.0) / 0.5) * (1 - smU((T - 95.0) / 0.5)), '#ffae4a');
-});
-
-shU(102.0, 'uwDock', (t, T) => {
-  const u = smU((T - 102.0) / 22.0);
-  CUW.lolo.root.visible = true; CUW.nico.root.visible = true; CUW.danny.root.visible = true;
-  A6(CUW.lolo, { x: UW_DOCK + 0.52, y: 0, z: -0.25, ry: -0.78, pose: 'crossed', expr: 'angry', talk: T > 106 && T < 114, toff: 15 });
-  A6(CUW.nico, { x: UW_DOCK - 0.55, y: 0, z: 0.05, ry: 0.72, pose: 'stand', expr: 'worried', toff: 16 });
-  A6(CUW.danny, { x: UW_DOCK - 1.25, y: 0, z: 0.25, ry: 0.35, pose: 'handsFace', expr: 'scared', toff: 17 });
-  povU(mixU(UD(-0.2, 1.52, 3.15), UD(0.15, 1.45, 2.55), u), UD(0.0, 1.18, -0.15), 46);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('LAWA NI LOLO ARTURO', 'BAWAL LUMANGOY. LALO KA NA.', smU((T - 104.0) / 0.5) * (1 - smU((T - 115.0) / 0.5)), '#ff5e57');
-});
-
-shU(124.0, 'uwPlaza', (t, T) => {
-  const u = smU((T - 124.0) / 21.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
-  A6(CUW.nico, { x: UW_PLAZA - 0.52, y: 0, z: -0.12, ry: 0.75, pose: 'hold', expr: 'smile', talk: T > 130, toff: 18 });
-  A6(CUW.maya, { x: UW_PLAZA + 0.52, y: 0, z: -0.18, ry: -0.72, pose: 'hold', expr: T > 132 ? 'happy' : 'shock', toff: 19 });
-  UW.attachUmbrella(CUW.maya);
-  povU(mixU(UP(0.0, 1.48, 2.75), UP(0.05, 1.42, 2.15), u), UP(0.0, 1.18, -0.15), 44);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('FOUNTAIN SA PLAZA', 'NAHAWAKAN ANG BASANG PHONE — WALANG NAMAGA!', smU((T - 127.0) / 0.5) * (1 - smU((T - 139.0) / 0.5)), '#f4c828');
-});
-
-shU(145.0, 'uwPlaza', (t, T) => {
-  const u = smU((T - 145.0) / 20.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
-  A6(CUW.nico, { x: UW_PLAZA - 0.42, y: 0, z: -0.1, ry: 0.62, pose: 'stand', expr: 'happy', toff: 20 });
-  A6(CUW.maya, { x: UW_PLAZA + 0.42, y: 0, z: -0.15, ry: -0.62, pose: 'hold', expr: 'smile', talk: true, toff: 21 });
-  UW.attachUmbrella(CUW.maya);
-  povU(mixU(UP(-0.15, 1.45, 2.35), UP(0.12, 1.42, 2.05), u), UP(0.0, 1.22, -0.12), 42);
-  wobU(0.002, 0.45);
-});
-
-// ==================== ACT 2: PICNIC, WEDDING RING & LOLO'S SECRET (02:45 - 04:16) ====================
-shU(165.0, 'uwDock', (t, T) => {
-  const u = smU((T - 165.0) / 18.0);
-  CUW.nico.root.visible = true; CUW.mama.root.visible = true; CUW.maya.root.visible = true;
-  A6(CUW.nico, { x: UW_DOCK - 0.25, y: 0, z: 0.1, ry: -0.5, pose: 'stand', expr: T > 174 ? 'shock' : 'smile', toff: 22 });
-  A6(CUW.mama, { x: UW_DOCK + 0.58, y: 0, z: 0.05, ry: -0.85, pose: T > 173 ? 'reachUp' : 'stand', expr: T > 173 ? 'shock' : 'happy', toff: 23 });
-  A6(CUW.maya, { x: UW_DOCK - 1.15, y: 0, z: -0.35, ry: 0.72, pose: 'hold', expr: 'shock', toff: 24 });
-  UW.attachUmbrella(CUW.maya);
-  // Flying wedding ring arc into the lake!
-  if (T > 174.5 && T < 180.5) {
-    const ru = smU((T - 174.5) / 3.5);
-    UW.ring.visible = true;
-    UW.ring.position.set(UW_DOCK + lerpU(0.4, -2.2, ru), 1.3 + 4 * 0.9 * ru * (1 - ru) - ru * 1.1, lerpU(0.0, -0.8, ru));
-    UW.ring.rotation.set(T * 8, T * 6, 0);
-  }
-  povU(mixU(UD(0.1, 1.52, 3.05), UD(-0.35, 1.48, 2.75), u), UD(-0.15, 1.18, -0.1), 46);
-  wobU(0.003, 0.7);
-  uwBadgeOV('WEDDING RING NI NANAY', 'LUMIPAD DIRETSO SA LAWA!', smU((T - 175.0) / 0.4) * (1 - smU((T - 181.5) / 0.4)), '#ffd448');
-});
-
-shU(183.0, 'uwDock', (t, T) => {
-  const u = smU((T - 183.0) / 18.0);
-  CUW.nico.root.visible = true; CUW.lolo.root.visible = true; CUW.mama.root.visible = true;
-  A6(CUW.nico, { x: UW_DOCK - 0.15, y: 0, z: -0.05, ry: 0.45, pose: 'stand', expr: 'worried', toff: 25 });
-  A6(CUW.lolo, { x: UW_DOCK + 0.58, y: 0, z: -0.18, ry: -0.75, pose: 'crossed', expr: 'angry', talk: T > 194, toff: 26 });
-  A6(CUW.mama, { x: UW_DOCK - 0.98, y: 0, z: 0.12, ry: 0.65, pose: 'handsFace', expr: 'sad', toff: 27 });
-  povU(mixU(UD(0.0, 1.48, 2.75), UD(0.12, 1.44, 2.25), u), UD(0.0, 1.22, -0.08), 44);
-  wobU(0.0025, 0.5);
-});
-
-shU(201.0, 'uwDock', (t, T) => {
-  const u = smU((T - 201.0) / 25.0);
-  CUW.nico.root.visible = true; CUW.lolo.root.visible = true;
-  A6(CUW.nico, { x: UW_DOCK - 0.55, y: T < 212 ? 0.35 : 0, z: -0.25, ry: 0.75, pose: T < 212 ? 'fall' : 'stand', expr: 'shock', toff: 28 });
-  A6(CUW.lolo, { x: UW_DOCK + 0.45, y: 0, z: -0.15, ry: -0.82, pose: 'stand', expr: 'angry', talk: T > 208 && T < 216, toff: 29 });
-  povU(mixU(UD(-0.15, 1.46, 2.85), UD(0.05, 1.38, 2.25), u), UD(0.0, 1.18, -0.2), 45);
-  wobU(0.003, 0.65);
-  uwBadgeOV('PALIHIM NA PAGSISID', 'BASANG-BASA ANG TSINELAS NI LOLO', smU((T - 214.0) / 0.5) * (1 - smU((T - 224.0) / 0.5)), '#38d2e8');
-});
-
-shU(226.0, 'uwDock', (t, T) => {
-  const u = smU((T - 226.0) / 30.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
-  A6(CUW.nico, { x: UW_DOCK - 0.45, y: 0, z: -0.12, ry: 0.72, pose: 'stand', expr: 'serious', talk: T > 240, toff: 30 });
-  A6(CUW.maya, { x: UW_DOCK + 0.48, y: 0, z: -0.18, ry: -0.75, pose: 'hold', expr: 'worried', talk: T < 240, toff: 31 });
-  UW.attachUmbrella(CUW.maya);
-  povU(mixU(UD(0.0, 1.48, 2.65), UD(0.0, 1.42, 2.08), u), UD(0.0, 1.22, -0.15), 43);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('SENYAS SA LUBID', '1 HILA: OK • 2: LABAS • 3: TULONG!', smU((T - 244.0) / 0.5) * (1 - smU((T - 255.0) / 0.5)), '#f4c828');
-});
-
-// ==================== ACT 2B: THE DARK PIPE & UNDERWATER HOUSE (04:16 - 05:30) ====================
-shU(256.0, 'uwPipe', (t, T) => {
-  const u = smU((T - 256.0) / 10.0);
-  CUW.nico.root.visible = true;
-  const nz = lerpU(1.1, -0.75, u);
-  A6(CUW.nico, { x: UW_PIPE, y: 0.04, z: nz, ry: Math.PI, pose: 'walk', pp: { phase: T * 1.9 }, expr: 'worried', toff: 32 });
-  UW.bubbles.update(UW_PIPE, T, 0.0, 1.25);
-  povU(mixU(UPI(0.0, 1.38, 2.55), UPI(0.0, 1.35, 1.55), u), UPI(0.0, 1.15, -1.2), 48);
-  wobU(0.005, 0.9); waterTintOV(T, true);
-  uwBadgeOV('200 METERS SA DILIM', 'LUMANG LAGUSAN SA ILALIM NG LAWA', smU((T - 257.0) / 0.4) * (1 - smU((T - 264.5) / 0.4)), '#38d2e8');
-});
-
-shU(266.0, 'uwHouse', (t, T) => {
-  const u = smU((T - 266.0) / 18.0);
-  CUW.nico.root.visible = true; UW.tub.visible = true;
-  UW.tub.position.set(UW_HOUSE + 0.88, 0, -0.45);
-  UW.tub.rotation.y = -0.45;
-  A6(CUW.nico, { x: UW_HOUSE - 0.65, y: 0.02, z: 0.25, ry: 0.82, pose: 'stand', expr: 'shock', toff: 33 });
-  UW.bubbles.update(UW_HOUSE, T, -0.65, 1.32);
-  povU(mixU(UH(-0.15, 1.52, 3.05), UH(0.18, 1.42, 2.35), u), UH(0.15, 1.12, -0.35), 46);
-  wobU(0.0035, 0.55); waterTintOV(T, true);
-  uwBadgeOV('LUMANG ASUL NA BATYA', 'TAG: "MAYA — 2 YEARS OLD"', smU((T - 274.0) / 0.5) * (1 - smU((T - 283.0) / 0.5)), '#ffae4a');
-});
-
-shU(284.0, 'uwHouse', (t, T) => {
-  const u = smU((T - 284.0) / 21.0);
-  UW.armchair.visible = true; UW.crateTable.visible = true;
-  CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
-  UW.catfish.visible = true; UW.ring.visible = true;
-  const cx = -0.85 + Math.sin(T * 0.9) * 0.25, cy = 0.72 + Math.sin(T * 1.4) * 0.1;
-  UW.catfish.position.set(UW_HOUSE + cx, cy, -0.35);
-  UW.catfish.rotation.y = 0.25 + Math.sin(T * 1.2) * 0.12;
-  UW.ring.position.set(UW_HOUSE + cx + 0.56, cy - 0.02, -0.22);
-  UW.ring.rotation.set(0, T * 3.0, 0);
-  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.35, pose: 'sit', expr: 'serious', talk: T > 296, toff: 34 });
-  A6(CUW.nico, { x: UW_HOUSE - 0.85, y: 0.02, z: 0.55, ry: 0.95, pose: 'stand', expr: 'shock', talk: T > 299 && T < 304, toff: 35 });
-  UW.bubbles.update(UW_HOUSE, T, 0.45, 1.38);
-  povU(mixU(UH(0.0, 1.42, 2.75), UH(0.15, 1.34, 2.05), u), UH(0.1, 1.08, -0.25), 44);
-  wobU(0.003, 0.55); waterTintOV(T, true);
-  uwBadgeOV('HINDI AKO NAG-IISA', 'SI LOLO ARTURO AT SI INDAY (HITO)', smU((T - 291.0) / 0.5) * (1 - smU((T - 302.0) / 0.5)), '#ffd448');
-});
-
-shU(305.0, 'uwHouse', (t, T) => {
-  const u = smU((T - 305.0) / 25.0);
-  UW.armchair.visible = true; UW.crateTable.visible = true; CUW.lolo.root.visible = true;
-  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.22, pose: 'sitSad', expr: 'sad', talk: true, toff: 36 });
-  UW.bubbles.update(UW_HOUSE, T, 0.45, 1.35);
-  povU(mixU(UH(0.22, 1.34, 2.15), UH(0.32, 1.28, 1.62), u), UH(0.42, 1.14, -0.22), 40);
-  wobU(0.0025, 0.45); waterTintOV(T, true);
-  uwBadgeOV('50 TAON SA ILALIM', '412 NA GAMIT PA ANG IBABALIK', smU((T - 314.0) / 0.5) * (1 - smU((T - 327.0) / 0.5)), '#ffae4a');
-});
-
-// ==================== ACT 3: PROMISE, DRAIN THREAT & 412 ITEMS (05:30 - 07:22) ====================
-shU(330.0, 'uwHouse', (t, T) => {
-  const u = smU((T - 330.0) / 25.0);
-  UW.armchair.visible = true; CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
-  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.45, pose: 'sit', expr: 'worried', talk: T < 345, toff: 37 });
-  const yank = T > 348 ? smU((T - 348) / 4.5) : 0;
-  A6(CUW.nico, { x: UW_HOUSE + lerpU(-0.55, -2.2, yank), y: 0.04 + yank * 0.4, z: 0.15, ry: 0.78, pose: yank > 0.05 ? 'fall' : 'stand', expr: yank > 0.05 ? 'shock' : 'worried', toff: 38 });
-  UW.bubbles.update(UW_HOUSE, T, -0.55, 1.32);
-  povU(mixU(UH(0.0, 1.42, 2.65), UH(-0.25, 1.38, 2.25), u), UH(-0.05, 1.15, -0.15), 44);
-  wobU(0.003, 0.6); waterTintOV(T, true);
-});
-
-shU(355.0, 'uwDock', (t, T) => {
-  const u = smU((T - 355.0) / 25.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.aleng.root.visible = true;
-  A6(CUW.nico, { x: UW_DOCK - 0.55, y: 0, z: 0.05, ry: 0.68, pose: 'stand', expr: 'worried', talk: T < 368, toff: 39 });
-  A6(CUW.maya, { x: UW_DOCK + 0.25, y: 0, z: -0.12, ry: -0.75, pose: 'hold', expr: 'sad', talk: T > 362 && T < 372, toff: 40 });
-  UW.attachUmbrella(CUW.maya);
-  A6(CUW.aleng, { x: UW_DOCK + 1.18, y: 0, z: -0.32, ry: -0.92, pose: 'crossed', expr: 'angry', talk: T > 372, toff: 41 });
-  povU(mixU(UD(-0.15, 1.48, 2.95), UD(0.25, 1.45, 2.65), u), UD(0.15, 1.18, -0.12), 46);
-  wobU(0.0025, 0.55);
-  uwBadgeOV('DRAIN VALVE ALERT', 'BUBUKSAN SA SABADO • 12:00 PM', smU((T - 371.0) / 0.5) * (1 - smU((T - 379.0) / 0.5)), '#ff5e57');
-});
-
-shU(380.0, 'uwPlaza', (t, T) => {
-  const u = smU((T - 380.0) / 32.0);
-  CUW.nico.root.visible = true; CUW.lolo.root.visible = true; CUW.mangpiko.root.visible = true;
-  const wx = lerpU(-1.25, 0.35, smU((T - 380.0) / 14.0));
-  A6(CUW.nico, { x: UW_PLAZA + wx - 0.35, y: 0, z: 0.05, ry: 0.85, pose: T < 394 ? 'walkHold' : 'stand', pp: { phase: T * 1.7 }, expr: 'smile', toff: 42 });
-  A6(CUW.lolo, { x: UW_PLAZA + wx + 0.35, y: 0, z: -0.12, ry: 0.75, pose: T < 394 ? 'walk' : 'stand', pp: { phase: T * 1.6 + 0.4 }, expr: 'smile', toff: 43 });
-  A6(CUW.mangpiko, { x: UW_PLAZA + 1.25, y: 0, z: -0.25, ry: -0.95, pose: 'clap', expr: 'happy', toff: 44 });
-  povU(mixU(UP(-0.2, 1.52, 3.15), UP(0.35, 1.44, 2.55), u), UP(lerpU(-0.3, 0.45, u), 1.15, -0.12), 46);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('412 NA GAMIT IBINALIK', '"NAHANAP ITO NI LOLO ARTURO"', smU((T - 392.0) / 0.5) * (1 - smU((T - 408.0) / 0.5)), '#f4c828');
-});
-
-shU(412.0, 'uwDock', (t, T) => {
-  const u = smU((T - 412.0) / 30.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true;
-  A6(CUW.nico, { x: UW_DOCK - 0.42, y: 0, z: -0.1, ry: 0.72, pose: 'stand', expr: 'serious', talk: T > 420 && T < 434, toff: 45 });
-  A6(CUW.maya, { x: UW_DOCK + 0.45, y: 0, z: -0.15, ry: -0.75, pose: 'hold', expr: T > 432 ? 'determined' : 'worried', talk: T > 434, toff: 46 });
-  UW.attachUmbrella(CUW.maya);
-  povU(mixU(UD(0.0, 1.48, 2.55), UD(0.0, 1.42, 2.02), u), UD(0.0, 1.22, -0.12), 43);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('SABADO • 11:00 AM', '"IBALIK MO ANG LOLO KO."', smU((T - 432.0) / 0.4) * (1 - smU((T - 441.0) / 0.4)), '#ff5e57');
-});
-
-// ==================== ACT 4: CLIMAX — FISH FOOD, SINIGANG, VORTEX & RESCUE (07:22 - 09:04) ====================
-shU(442.0, 'uwHouse', (t, T) => {
-  const u = smU((T - 442.0) / 30.0);
-  UW.armchair.visible = true; UW.crateTable.visible = true;
-  CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
-  UW.catfish.visible = true; UW.ring.visible = true;
-  UW.catfish.position.set(UW_HOUSE - 0.95, 0.65 + Math.sin(T * 2.0) * 0.08, -0.35);
-  const sneezeU = smU((T - 452.0) / 2.5);
-  UW.ring.position.set(UW_HOUSE + lerpU(-0.42, -0.58, sneezeU), lerpU(0.72, 1.15, sneezeU), lerpU(-0.25, 0.15, sneezeU));
-  UW.ring.rotation.set(T * 5, T * 4, 0);
-  A6(CUW.lolo, { x: UW_HOUSE + 0.45, y: T > 466 ? 0 : sitY(CUW.lolo, 0.48), z: -0.22, ry: -0.35, pose: T > 466 ? 'stand' : 'sit', expr: T > 463 ? 'happy' : 'sad', toff: 47 });
-  A6(CUW.nico, { x: UW_HOUSE - 0.58, y: 0.02, z: 0.2, ry: 0.85, pose: 'hold', expr: 'smile', talk: T > 458, toff: 48 });
-  UW.bubbles.update(UW_HOUSE, T, 0.0, 1.25);
-  povU(mixU(UH(0.0, 1.42, 2.65), UH(0.08, 1.36, 2.15), u), UH(0.0, 1.14, -0.15), 44);
-  wobU(0.003, 0.6); waterTintOV(T, true);
-  uwBadgeOV('11:30 AM • ILALIM NG LAWA', '"MAY SINIGANG PO SA BAHAY NAMIN."', smU((T - 458.0) / 0.5) * (1 - smU((T - 470.0) / 0.5)), '#ffae4a');
-});
-
-shU(472.0, 'uwHouse', (t, T) => {
-  const u = smU((T - 472.0) / 22.0);
-  UW.armchair.visible = true; CUW.lolo.root.visible = true; CUW.nico.root.visible = true;
-  const shake = Math.sin(T * 26) * 0.05;
-  A6(CUW.nico, { x: UW_HOUSE - 0.45 + shake, y: 0.05, z: 0.15, ry: 0.55, pose: 'reachUp', expr: 'scared', toff: 49 });
-  A6(CUW.lolo, { x: UW_HOUSE + 0.42 + shake, y: 0.02, z: -0.15, ry: -0.45, pose: 'handsFace', expr: 'shock', toff: 50 });
-  UW.bubbles.update(UW_HOUSE, T, 0.0, 1.15);
-  povU(mixU(UH(0.0, 1.42, 2.75), UH(0.05, 1.38, 2.25), u), UH(0.0, 1.18, -0.1), 46);
-  wobU(0.009, 2.2); waterTintOV(T, true);
-  uwBadgeOV('12:00 PM • BUMUKAS ANG DRAIN!', 'TATLONG HILA SA LUBID — TULONG!', smU((T - 475.0) / 0.4) * (1 - smU((T - 492.0) / 0.4)), '#ff5e57');
-});
-
-shU(494.0, 'uwDock', (t, T) => {
-  const u = smU((T - 494.0) / 18.0);
-  CUW.maya.root.visible = true;
-  if (T < 504.0) {
-    const ru = smU((T - 494.0) / 10.0);
-    const mx = lerpU(1.35, -0.32, ru);
-    A6(CUW.maya, { x: UW_DOCK + mx, y: 0, z: -0.15, ry: -1.32, pose: 'walkHold', pp: { phase: T * 3.0 }, expr: 'determined', toff: 51 });
-    UW.attachUmbrella(CUW.maya);
-  } else {
-    const ju = smU((T - 504.0) / 7.5);
-    const mx = lerpU(-0.32, -1.95, ju);
-    const my = 4 * 0.85 * ju * (1 - ju) - (ju > 0.65 ? (ju - 0.65) * 2.8 : 0);
-    A6(CUW.maya, { x: UW_DOCK + mx, y: Math.max(-0.9, my), z: -0.55, ry: -1.35, pose: 'fall', expr: 'shock', toff: 51 });
-    UW.dropUmbrella(UW_DOCK - 0.12, 0.24, -0.10);
-  }
-  povU(mixU(UD(0.4, 1.52, 3.15), UD(-0.35, 1.48, 2.75), u), UD(lerpU(0.3, -0.85, u), 1.05, -0.2), 46);
-  wobU(0.0035, 0.9);
-});
-
-shU(512.0, 'uwLake', (t, T) => {
-  const u = smU((T - 512.0) / 32.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
-  const calm = T > 532.0;
-  A6(CUW.nico, { x: UW_LAKE - 0.58, y: 0.04, z: -0.1, ry: 0.75, pose: calm ? 'stand' : 'reachUp', expr: calm ? 'happy' : 'scared', toff: 52 });
-  A6(CUW.maya, { x: UW_LAKE + 0.08, y: lerpU(0.75, 0.04, smU((T - 512.0) / 8.0)), z: -0.15, ry: -0.25, pose: calm ? 'stand' : 'fall', expr: calm ? 'smile' : 'scared', talk: calm, toff: 53 });
-  A6(CUW.lolo, { x: UW_LAKE + 0.78, y: 0.04, z: -0.12, ry: -0.78, pose: 'stand', expr: calm ? 'happy' : 'worried', talk: T > 525 && T < 532, toff: 54 });
-  UW.bubbles.update(UW_LAKE, T, 0.08, 1.25);
-  povU(mixU(UL(0.0, 1.42, 3.05), UL(0.05, 1.32, 2.25), u), UL(0.05, 1.15, -0.12), 45);
-  wobU(0.004, 0.8); waterTintOV(T, false);
-  uwBadgeOV('40 SECONDS • HULING BULA', '"HUMINGA KA, APO." — KAYA NIYANG HUMINGA!', smU((T - 526.0) / 0.5) * (1 - smU((T - 542.0) / 0.5)), '#5ad2f4');
-});
-
-// ==================== ACT 5: PLUGGING THE DRAIN, REUNION & ENDING (09:04 - 10:46.8) ====================
-shU(544.0, 'uwLake', (t, T) => {
-  const u = smU((T - 544.0) / 28.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true; UW.tub.visible = true;
-  const pushU = smU((T - 546.0) / 14.0);
-  UW.tub.position.set(UW_LAKE + lerpU(-0.4, 0.55, pushU), 0.02, -0.28);
-  UW.tub.rotation.z = pushU > 0.85 ? Math.PI : 0;
-  A6(CUW.nico, { x: UW_LAKE + lerpU(-0.95, -0.15, pushU), y: 0.04, z: -0.05, ry: 0.95, pose: 'walk', pp: { phase: T * 1.5 }, expr: 'determined', toff: 55 });
-  A6(CUW.maya, { x: UW_LAKE + lerpU(-0.85, -0.05, pushU), y: 0.04, z: 0.35, ry: 0.85, pose: 'walk', pp: { phase: T * 1.5 + 0.3 }, expr: 'happy', toff: 56 });
-  A6(CUW.lolo, { x: UW_LAKE + lerpU(-0.75, 0.05, pushU), y: 0.04, z: -0.45, ry: 1.05, pose: 'walk', pp: { phase: T * 1.5 + 0.6 }, expr: 'smile', toff: 57 });
-  UW.bubbles.update(UW_LAKE, T, 0.1, 1.2);
-  povU(mixU(UL(-0.2, 1.48, 3.05), UL(0.15, 1.38, 2.55), u), UL(0.0, 1.05, -0.2), 46);
-  wobU(0.003, 0.6); waterTintOV(T, false);
-  uwBadgeOV('NATULAK ANG BATYA!', 'NATAKPAN ANG TUBO — LIGTAS ANG LAWA!', smU((T - 556.0) / 0.5) * (1 - smU((T - 570.0) / 0.5)), '#38d2e8');
-});
-
-shU(572.0, 'uwDock', (t, T) => {
-  const u = smU((T - 572.0) / 30.0);
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
-  CUW.tommy.root.visible = true; CUW.danny.root.visible = true; CUW.aleng.root.visible = true;
-  A6(CUW.nico,  { x: UW_DOCK - 0.65, y: 0, z: -0.05, ry: 0.35, pose: 'stand', expr: 'happy', toff: 58 });
-  A6(CUW.maya,  { x: UW_DOCK - 0.05, y: 0, z: -0.12, ry: -0.15, pose: 'stand', expr: 'happy', talk: T > 588, toff: 59 });
-  A6(CUW.lolo,  { x: UW_DOCK + 0.55, y: 0, z: -0.18, ry: -0.45, pose: 'stand', expr: 'smile', talk: T < 588, toff: 60 });
-  A6(CUW.tommy, { x: UW_DOCK - 1.25, y: 0, z: 0.25, ry: 0.65, pose: 'clap', expr: 'happy', toff: 61 });
-  A6(CUW.danny, { x: UW_DOCK + 1.15, y: 0, z: 0.12, ry: -0.75, pose: 'clap', expr: 'laugh', talk: true, toff: 62 });
-  A6(CUW.aleng, { x: UW_DOCK + 1.58, y: 0, z: -0.05, ry: -0.85, pose: 'stand', expr: 'smile', toff: 63 });
-  povU(mixU(UD(0.0, 1.54, 3.35), UD(0.0, 1.46, 2.75), u), UD(0.0, 1.18, -0.05), 46);
-  wobU(0.0025, 0.5);
-  uwBadgeOV('BAGONG KARATULA SA BAKOD', '"BAWAL LUMANGOY. MALIBAN SA IYO."', smU((T - 586.0) / 0.5) * (1 - smU((T - 600.0) / 0.5)), '#f4c828');
-});
-
-shU(602.0, 'uwHome', (t, T) => {
-  const u = smU((T - 602.0) / 26.0);
-  UW.homeTable.visible = true;
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
-  CUW.mama.root.visible = true; CUW.papa.root.visible = true; CUW.tommy.root.visible = true;
-  A6(CUW.nico,  { x: UW_HOME - 0.65, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.22, pose: 'sitTable', expr: 'happy', toff: 64 });
-  A6(CUW.maya,  { x: UW_HOME - 0.05, y: sitY(CUW.maya, 0.46), z: -0.35, ry: 0.05, pose: 'sitTable', expr: 'smile', toff: 65 });
-  A6(CUW.lolo,  { x: UW_HOME + 0.58, y: sitY(CUW.lolo, 0.46), z: -0.35, ry: -0.22, pose: 'sitTable', expr: 'happy', talk: true, toff: 66 });
-  A6(CUW.mama,  { x: UW_HOME - 1.22, y: 0, z: -0.05, ry: 0.72, pose: 'stand', expr: 'happy', toff: 67 });
-  A6(CUW.papa,  { x: UW_HOME + 1.22, y: 0, z: -0.05, ry: -0.72, pose: 'stand', expr: 'smile', toff: 68 });
-  A6(CUW.tommy, { x: UW_HOME + 0.25, y: 0, z: 0.45, ry: 2.9, pose: 'pour', expr: 'happy', toff: 69 });
-  povU(mixU(UHM(0.0, 1.54, 3.05), UHM(0.0, 1.44, 2.55), u), UHM(0.0, 1.12, -0.15), 46);
-  wobU(0.002, 0.45);
-  uwBadgeOV('LINGGO • HAPUNAN', '30 DINNER INVITES PARA KAY LOLO ARTURO', smU((T - 606.0) / 0.5) * (1 - smU((T - 620.0) / 0.5)), '#ffae4a');
-});
-
-shU(628.0, 'uwHome', (t, T) => {
-  const u = smU((T - 628.0) / 18.84);
-  UW.homeTable.visible = true;
-  CUW.nico.root.visible = true; CUW.maya.root.visible = true; CUW.lolo.root.visible = true;
-  CUW.mama.root.visible = true; CUW.papa.root.visible = true;
-  const slurp = T > 635.0;
-  A6(CUW.nico, { x: UW_HOME - 0.65, y: sitY(CUW.nico, 0.46), z: -0.35, ry: 0.28, pose: 'sitTable', expr: slurp ? 'smug' : 'shock', talk: T > 642.0, toff: 70 });
-  A6(CUW.maya, { x: UW_HOME - 0.05, y: sitY(CUW.maya, 0.46), z: -0.35, ry: 0.05, pose: 'sitTable', expr: 'shock', toff: 71 });
-  A6(CUW.lolo, { x: UW_HOME + 0.58, y: sitY(CUW.lolo, 0.46), z: -0.35, ry: -0.25, pose: 'sitTable', expr: slurp ? 'shock' : 'happy', toff: 72 });
-  A6(CUW.mama, { x: UW_HOME - 1.22, y: 0, z: -0.05, ry: 0.72, pose: T < 634 ? 'reachUp' : 'handsFace', expr: 'shock', toff: 73 });
-  A6(CUW.papa, { x: UW_HOME + 1.22, y: 0, z: -0.05, ry: -0.72, pose: 'hold', expr: 'shock', toff: 74 });
-  if (T > 631.0 && T < 636.0) {
-    const ru = smU((T - 631.0) / 4.0);
-    UW.ring.visible = true;
-    UW.ring.position.set(UW_HOME + lerpU(-1.05, 0.48, ru), 1.05 + 4 * 0.55 * ru * (1 - ru), -0.22);
-    UW.ring.rotation.set(T * 7, T * 5, 0);
-  }
-  povU(mixU(UHM(0.0, 1.46, 2.75), UHM(-0.18, 1.36, 2.05), u), UHM(-0.15, 1.15, -0.25), lerpU(45, 38, u));
-  wobU(0.0025, 0.5);
-  uwBadgeOV('WAKAS', '"HINDI AKO."', smU((T - 642.5) / 0.4), '#f4c828');
-  fadeU(smU((T - 645.4) / 1.4));
+// SHOT 4 (18.10 - 23.00s): Pure 3D Lolo Arturo Reveal — Seated on real 3D armchair bathed in glowing window light!
+shP(18.10, 'p3House', (t, T) => {
+  const u = smP((T - 18.10) / 4.90);
+  P3.armchair.visible = true; P3.crateTable.visible = true; CP3.lolo.root.visible = true;
+  const turnU = smP((T - 19.2) / 2.2);
+  A6(CP3.lolo, { x: P3_HOUSE + 0.45, y: sitY(CP3.lolo, 0.48), z: -0.22, ry: lerpP(-0.48, -0.14, turnU), pose: 'sit', expr: 'serious', gaze: [lerpP(-0.2, 0.0, turnU), 0.0], toff: 6 });
+  P3.bubbles.update(P3_HOUSE, T, 0.45, 1.38);
+  povP(mixP(PH3(-0.15, 1.36, 2.25), PH3(0.35, 1.28, 1.48), u), PH3(0.42, 1.12, -0.22), lerpP(43, 36, u));
+  wobP(0.003, 0.55);
+  fadeP(smP((T - 22.40) / 0.60));
 });
 
 
